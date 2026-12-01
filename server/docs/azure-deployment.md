@@ -58,6 +58,8 @@ By default, provisioning exposes `mcp.invoke`, configures the generated Web clie
 
 Wait for both provisioning and application deployment to finish. A provision-only placeholder image is not the MCP server. [Optional settings](operations.md#automatic-registration-settings), including disabling Azure CLI preauthorization, belong outside this default walkthrough.
 
+For a declarative-agent deployment that needs source IP restrictions, see the [optional Copilot ingress allowlist](operations.md#optional-copilot-ingress-allowlist). Leave it off for the default walkthrough and direct smoke tests.
+
 ## 4. Collect the client connection values
 
 **Goal:** give either client the server address and permission it must request.
