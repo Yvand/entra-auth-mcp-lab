@@ -23,7 +23,7 @@ resource job 'Microsoft.App/jobs@2025-07-01' = {
     configuration: {
       triggerType: 'Schedule'
       scheduleTriggerConfig: {
-        cronExpression: '23 3 * * *'
+        cronExpression: '0 6 * * 1'
         parallelism: 1
         replicaCompletionCount: 1
       }

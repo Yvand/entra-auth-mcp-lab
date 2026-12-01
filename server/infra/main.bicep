@@ -45,7 +45,7 @@ param entraJwksUri string = ''
 @description('Optional public base URL (e.g. a custom domain). Empty means it is derived from the Container Apps ingress FQDN.')
 param publicBaseUrl string = ''
 
-@description('Restrict public ingress to the global Copilot MCP egress IP list and deploy its daily refresher.')
+@description('Restrict public ingress to the global Copilot MCP egress IP list and deploy its weekly refresher.')
 param enableCopilotIpRestrictions bool = false
 
 @description('Validated comma-separated IPv4 CIDRs populated by the azd preprovision hook.')
