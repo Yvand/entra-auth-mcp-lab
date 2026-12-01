@@ -45,6 +45,12 @@ param entraJwksUri string = ''
 @description('Optional public base URL (e.g. a custom domain). Empty means it is derived from the Container Apps ingress FQDN.')
 param publicBaseUrl string = ''
 
+@description('Restrict public ingress to the global Copilot MCP egress IP list and deploy its daily refresher.')
+param enableCopilotIpRestrictions bool = false
+
+@description('Validated comma-separated IPv4 CIDRs populated by the azd preprovision hook.')
+param copilotIngressCidrs string = ''
+
 @description('Container port the app listens on. Must match the PORT env var.')
 param containerPort int = 3000
 
@@ -216,6 +222,14 @@ module fetchLatestImage 'modules/fetch-container-image.bicep' = {
 var placeholderImage = 'mcr.microsoft.com/azuredocs/containerapps-helloworld:latest'
 var containerImage = mcpExists ? fetchLatestImage.outputs.containerImage : placeholderImage
 
+module copilotIngressRules 'modules/copilot-ingress-rules.bicep' = if (enableCopilotIpRestrictions) {
+  name: 'copilot-ingress-rules-${resourceToken}'
+  scope: rg
+  params: {
+    cidrs: filter(split(copilotIngressCidrs, ','), cidr => !empty(trim(cidr)))
+  }
+}
+
 module containerApp 'br/public:avm/res/app/container-app:0.23.0' = {
   name: 'ca-${projectName}-${resourceToken}'
   scope: rg
@@ -235,6 +249,7 @@ module containerApp 'br/public:avm/res/app/container-app:0.23.0' = {
     ingressAllowInsecure: false
     ingressTargetPort: containerPort
     ingressTransport: 'auto'
+    ipSecurityRestrictions: enableCopilotIpRestrictions ? copilotIngressRules!.outputs.rules : null
     scaleSettings: {
       minReplicas: minReplicas
       maxReplicas: maxReplicas
@@ -313,6 +328,18 @@ module containerApp 'br/public:avm/res/app/container-app:0.23.0' = {
   ]
 }
 
+module copilotIngressRefresh 'modules/copilot-ingress-refresh.bicep' = if (enableCopilotIpRestrictions) {
+  name: 'copilot-ingress-refresh-${resourceToken}'
+  scope: rg
+  params: {
+    name: 'job-entra-mcp-${resourceToken}'
+    location: location
+    tags: tags
+    environmentResourceId: containerAppsEnvironment.outputs.resourceId
+    appName: containerApp.outputs.name
+  }
+}
+
 output AZURE_LOCATION string = location
 output AZURE_TENANT_ID string = tenant().tenantId
 output AZURE_RESOURCE_GROUP string = resourceGroupName
@@ -331,3 +358,6 @@ output SERVICE_MCP_NAME string = containerApp.outputs.name
 output SERVICE_MCP_URI string = effectiveBaseUrl
 output MCP_ENDPOINT string = '${effectiveBaseUrl}/mcp'
 output MCP_PROTECTED_RESOURCE_METADATA string = '${effectiveBaseUrl}/.well-known/oauth-protected-resource'
+output COPILOT_INGRESS_REFRESH_JOB_NAME string = enableCopilotIpRestrictions ? copilotIngressRefresh!.outputs.jobName : ''
+output COPILOT_INGRESS_REFRESH_ROLE_ID string = enableCopilotIpRestrictions ? copilotIngressRefresh!.outputs.roleAssignmentId : ''
+output COPILOT_INGRESS_REFRESH_ROLE_DEFINITION string = enableCopilotIpRestrictions ? copilotIngressRefresh!.outputs.roleDefinitionName : ''
