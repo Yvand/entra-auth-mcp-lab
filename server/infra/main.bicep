@@ -161,9 +161,29 @@ module containerAppsEnvironment 'br/public:avm/res/app/managed-environment:0.16.
     location: location
     tags: tags
     appLogsConfiguration: {
-      destination: 'log-analytics'
-      logAnalyticsWorkspaceResourceId: logAnalytics.outputs.resourceId
+      destination: 'azure-monitor'
     }
+    diagnosticSettings: [
+      {
+        name: 'container-app-logs'
+        workspaceResourceId: logAnalytics.outputs.resourceId
+        logAnalyticsDestinationType: 'Dedicated'
+        logCategoriesAndGroups: [
+          {
+            category: 'ContainerAppConsoleLogs'
+            enabled: true
+          }
+          {
+            category: 'ContainerAppSystemLogs'
+            enabled: true
+          }
+          {
+            category: 'ContainerAppHTTPLogs'
+            enabled: true
+          }
+        ]
+      }
+    ]
     // The MCP container app uses external ingress, so the managed environment
     // must allow public network access as well.
     publicNetworkAccess: 'Enabled'
