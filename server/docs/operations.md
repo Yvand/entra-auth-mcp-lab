@@ -89,9 +89,10 @@ The [azd service definition](../azure.yaml) uses ACR remote builds (`docker.remo
 | --- | --- |
 | Resource group | `rg-entra-auth-mcp-lab-<environment>` |
 | Container App | External HTTPS ingress; 0.5 vCPU/1 GiB; min 0/max 3 replicas |
-| Container Apps environment | Consumption hosting |
+| Container Apps environment | Consumption hosting; Azure Monitor routes console, system, and HTTP logs to Log Analytics |
 | Container Registry | Basic; admin credentials disabled |
 | Log Analytics workspace | PerGB2018; 30-day retention; 1 GB/day ingestion cap |
+| Environment diagnostic setting | Resource-specific console/system tables; HTTP access logs enabled by default |
 | User-assigned managed identity | Registry-scoped `AcrPull` for the Container App |
 
 No database, Key Vault, or Application Insights is deployed. Scale-to-zero reduces idle compute usage but does not remove registry/logging charges. Cold starts are expected.
@@ -99,6 +100,39 @@ No database, Key Vault, or Application Insights is deployed. Scale-to-zero reduc
 `azd up` provisions infrastructure, then builds/deploys the application. The Container App initially uses a public placeholder image; its health probes can fail until application deployment finishes. A provision-only placeholder is not a running MCP server.
 
 The deployment sets `HOST=0.0.0.0`, `PORT=3000`, and derives `PUBLIC_BASE_URL` from the HTTPS ingress FQDN. For a custom domain, set `PUBLIC_BASE_URL` before re-provisioning; domain/TLS configuration is a separate platform task.
+
+### HTTP access logs and source IPs
+
+Native ingress HTTP logging is **on by default** (`ENABLE_HTTP_ACCESS_LOGS=true`). Azure Monitor diagnostic settings route HTTP, console, and system logs to the existing Log Analytics workspace; no extra compute, gateway, workspace, or Application Insights resource is needed. The diagnostic setting has no standalone charge, but HTTP records add ingestion volume and potentially retention charges. The workspace's daily cap is not a guaranteed spending ceiling; ingestion can exceed the threshold before stopping, and reaching it leaves logging gaps.
+
+Open the deployed **Log Analytics workspace → Logs**, select KQL mode if necessary, replace the app name below with `SERVICE_MCP_NAME` (`azd env get-value SERVICE_MCP_NAME`), and run:
+
+```kusto
+ContainerAppHTTPLogs
+| where TimeGenerated > ago(1h)
+| where ContainerAppName == "<container-app-name>"
+| project TimeGenerated, StartTime, Method, Path, StatusCode,
+          RequestDuration, XForwardedFor, UserAgent, RequestId
+| order by TimeGenerated desc
+| take 200
+```
+
+`XForwardedFor` is the forwarded client-IP chain, not a verified user identity. Do not blindly trust the first address; interpretation depends on trusted proxies. Copilot requests can show Microsoft's service egress IP rather than the end user's device address. Use Entra claims for authenticated caller identity. `Path` can include query strings: clients must not put tokens or secrets there. Request bodies and bearer headers are not needed for this access-log view.
+
+The **Container Apps environment → Monitoring → Diagnostic settings** page shows the routing configuration. With the Azure Monitor destination, the Container App's **Logs** query blade may be disabled; use the workspace directly. **Log stream** still shows live console/system output, not this HTTP access-log table.
+
+Allow several minutes for ingestion and the HTTP table's first appearance. Only requests after logging is enabled are available; earlier HTTP requests cannot be recovered. Native HTTP logs can show ingress outcomes before Express handles a request, but do not assume every rejected connection or IP restriction denial produces a row. Container health probes are not necessarily public ingress traffic; send an external request when checking access logs.
+
+**Existing deployments:** `azd provision` changes the environment from direct Log Analytics logging to Azure Monitor routing and adds the diagnostic setting. New console/system records use `ContainerAppConsoleLogs` and `ContainerAppSystemLogs`; their fields include `ContainerAppName` and `Log` rather than `ContainerAppName_s` and `Log_s`. Old history remains in `ContainerAppConsoleLogs_CL` and `ContainerAppSystemLogs_CL` until retention expiry. Query those old tables separately, and update saved queries/alerts for the new tables. Allow for a logging gap while the routing changes.
+
+To disable **only HTTP collection**, leaving console/system logging and Azure Monitor routing intact:
+
+```bash
+azd env set ENABLE_HTTP_ACCESS_LOGS false
+azd provision
+```
+
+Set the flag to `true` and provision again to re-enable it. Disabling collection does not delete existing HTTP records. See [Azure logging verification](testing.md#azure-http-access-logging) for upgrade and opt-out checks. Microsoft documents the [HTTP log fields](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring#http-logs) and [logging destinations](https://learn.microsoft.com/en-us/azure/container-apps/log-options).
 
 ### Optional Copilot ingress allowlist
 
@@ -233,7 +267,7 @@ Use the scope from **Expose an API** explicitly; do not promise discovery-only c
 | Newly provisioned revision is unhealthy | Placeholder image until real application deployment completes; inspect build/deploy failures |
 | Entra setup/cleanup denied | Directory privileges and `az` tenant sign-in are separate from subscription RBAC and `azd` authentication |
 
-Inspect Azure logs in the Container App's **Log stream** and Log Analytics. Confirm the revision/image, ingress, probes, and non-secret environment settings in the portal. If a registration script fails partway, inventory its printed IDs before retrying; it does not roll back.
+Inspect console output in the Container App's **Log stream**, and historical console/system and [HTTP access logs](#http-access-logs-and-source-ips) in the Log Analytics workspace's **Logs** page. Confirm the revision/image, ingress, probes, and non-secret environment settings in the portal. If a registration script fails partway, inventory its printed IDs before retrying; it does not roll back.
 
 ## Cleanup
 

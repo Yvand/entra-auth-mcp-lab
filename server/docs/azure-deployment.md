@@ -60,6 +60,8 @@ Wait for both provisioning and application deployment to finish. A provision-onl
 
 For a declarative-agent deployment that needs source IP restrictions, see the [optional Copilot ingress allowlist](operations.md#optional-copilot-ingress-allowlist). Leave it off for the default walkthrough and direct smoke tests.
 
+[HTTP access logging](operations.md#http-access-logs-and-source-ips) is enabled by default, including the forwarded source-IP chain, in the existing Log Analytics workspace. That guide covers portal queries, ingestion costs, existing-deployment migration, and opting out before provisioning.
+
 ## 4. Collect the client connection values
 
 **Goal:** give either client the server address and permission it must request.

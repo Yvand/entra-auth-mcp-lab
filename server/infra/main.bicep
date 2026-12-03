@@ -70,6 +70,9 @@ param logAnalyticsRetentionInDays int = 30
 @description('Daily ingestion cap for Log Analytics, in GB. Guards against unexpected cost.')
 param logAnalyticsDailyQuotaGb int = 1
 
+@description('Collect native ingress HTTP access logs, including the forwarded client IP chain, in the existing Log Analytics workspace.')
+param enableHttpAccessLogs bool = true
+
 @description('Set by azd. True when the container app already exists, so the current image is preserved across provisions.')
 param mcpExists bool = false
 
@@ -161,9 +164,29 @@ module containerAppsEnvironment 'br/public:avm/res/app/managed-environment:0.16.
     location: location
     tags: tags
     appLogsConfiguration: {
-      destination: 'log-analytics'
-      logAnalyticsWorkspaceResourceId: logAnalytics.outputs.resourceId
+      destination: 'azure-monitor'
     }
+    diagnosticSettings: [
+      {
+        name: 'container-app-logs'
+        workspaceResourceId: logAnalytics.outputs.resourceId
+        logAnalyticsDestinationType: 'Dedicated'
+        logCategoriesAndGroups: [
+          {
+            category: 'ContainerAppConsoleLogs'
+            enabled: true
+          }
+          {
+            category: 'ContainerAppSystemLogs'
+            enabled: true
+          }
+          {
+            category: 'ContainerAppHTTPLogs'
+            enabled: enableHttpAccessLogs
+          }
+        ]
+      }
+    ]
     // The MCP container app uses external ingress, so the managed environment
     // must allow public network access as well.
     publicNetworkAccess: 'Enabled'
