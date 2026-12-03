@@ -44,9 +44,6 @@
     "publicBaseUrl": {
       "value": "${PUBLIC_BASE_URL=}"
     },
-    "enableHttpAccessLogs": {
-      "value": "${ENABLE_HTTP_ACCESS_LOGS=true}"
-    },
     "enableCopilotIpRestrictions": {
       "value": "${ENABLE_COPILOT_IP_RESTRICTIONS=false}"
     },

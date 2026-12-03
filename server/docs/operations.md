@@ -92,7 +92,7 @@ The [azd service definition](../azure.yaml) uses ACR remote builds (`docker.remo
 | Container Apps environment | Consumption hosting; Azure Monitor routes console, system, and HTTP logs to Log Analytics |
 | Container Registry | Basic; admin credentials disabled |
 | Log Analytics workspace | PerGB2018; 30-day retention; 1 GB/day ingestion cap |
-| Environment diagnostic setting | Resource-specific console/system tables; HTTP access logs enabled by default |
+| Environment diagnostic setting | Resource-specific console/system tables; HTTP access logs enabled |
 | User-assigned managed identity | Registry-scoped `AcrPull` for the Container App |
 
 No database, Key Vault, or Application Insights is deployed. Scale-to-zero reduces idle compute usage but does not remove registry/logging charges. Cold starts are expected.
@@ -103,7 +103,7 @@ The deployment sets `HOST=0.0.0.0`, `PORT=3000`, and derives `PUBLIC_BASE_URL` f
 
 ### HTTP access logs and source IPs
 
-Native ingress HTTP logging is **on by default** (`ENABLE_HTTP_ACCESS_LOGS=true`). Azure Monitor diagnostic settings route HTTP, console, and system logs to the existing Log Analytics workspace; no extra compute, gateway, workspace, or Application Insights resource is needed. The diagnostic setting has no standalone charge, but HTTP records add ingestion volume and potentially retention charges. The workspace's daily cap is not a guaranteed spending ceiling; ingestion can exceed the threshold before stopping, and reaching it leaves logging gaps.
+Native ingress HTTP logging is **always enabled by the template**, with no feature flag. Azure Monitor diagnostic settings route HTTP, console, and system logs to the existing Log Analytics workspace; no extra compute, gateway, workspace, or Application Insights resource is needed. The diagnostic setting has no standalone charge, but HTTP records add ingestion volume and potentially retention charges. Retention and daily ingestion-cap settings remain the template's cost controls. The workspace's daily cap is not a guaranteed spending ceiling; ingestion can exceed the threshold before stopping, and reaching it leaves logging gaps.
 
 Open the deployed **Log Analytics workspace → Logs**, select KQL mode if necessary, replace the app name below with `SERVICE_MCP_NAME` (`azd env get-value SERVICE_MCP_NAME`), and run:
 
@@ -125,14 +125,7 @@ Allow several minutes for ingestion and the HTTP table's first appearance. Only 
 
 **Existing deployments:** `azd provision` changes the environment from direct Log Analytics logging to Azure Monitor routing and adds the diagnostic setting. New console/system records use `ContainerAppConsoleLogs` and `ContainerAppSystemLogs`; their fields include `ContainerAppName` and `Log` rather than `ContainerAppName_s` and `Log_s`. Old history remains in `ContainerAppConsoleLogs_CL` and `ContainerAppSystemLogs_CL` until retention expiry. Query those old tables separately, and update saved queries/alerts for the new tables. Allow for a logging gap while the routing changes.
 
-To disable **only HTTP collection**, leaving console/system logging and Azure Monitor routing intact:
-
-```bash
-azd env set ENABLE_HTTP_ACCESS_LOGS false
-azd provision
-```
-
-Set the flag to `true` and provision again to re-enable it. Disabling collection does not delete existing HTTP records. See [Azure logging verification](testing.md#azure-http-access-logging) for upgrade and opt-out checks. Microsoft documents the [HTTP log fields](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring#http-logs) and [logging destinations](https://learn.microsoft.com/en-us/azure/container-apps/log-options).
+See [Azure logging verification](testing.md#azure-http-access-logging) for upgrade and reprovisioning checks. Microsoft documents the [HTTP log fields](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring#http-logs) and [logging destinations](https://learn.microsoft.com/en-us/azure/container-apps/log-options).
 
 ### Optional Copilot ingress allowlist
 
