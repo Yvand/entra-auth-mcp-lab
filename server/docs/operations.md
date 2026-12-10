@@ -89,9 +89,10 @@ The [azd service definition](../azure.yaml) uses ACR remote builds (`docker.remo
 | --- | --- |
 | Resource group | `rg-entra-auth-mcp-lab-<environment>` |
 | Container App | External HTTPS ingress; 0.5 vCPU/1 GiB; min 0/max 3 replicas |
-| Container Apps environment | Consumption hosting |
+| Container Apps environment | Consumption hosting; Azure Monitor routes console, system, and HTTP logs to Log Analytics |
 | Container Registry | Basic; admin credentials disabled |
 | Log Analytics workspace | PerGB2018; 30-day retention; 1 GB/day ingestion cap |
+| Environment diagnostic setting | Resource-specific console/system tables; HTTP access logs enabled |
 | User-assigned managed identity | Registry-scoped `AcrPull` for the Container App |
 
 No database, Key Vault, or Application Insights is deployed. Scale-to-zero reduces idle compute usage but does not remove registry/logging charges. Cold starts are expected.
@@ -99,6 +100,49 @@ No database, Key Vault, or Application Insights is deployed. Scale-to-zero reduc
 `azd up` provisions infrastructure, then builds/deploys the application. The Container App initially uses a public placeholder image; its health probes can fail until application deployment finishes. A provision-only placeholder is not a running MCP server.
 
 The deployment sets `HOST=0.0.0.0`, `PORT=3000`, and derives `PUBLIC_BASE_URL` from the HTTPS ingress FQDN. For a custom domain, set `PUBLIC_BASE_URL` before re-provisioning; domain/TLS configuration is a separate platform task.
+
+### HTTP access logs and source IPs
+
+Native ingress HTTP logging is **always enabled by the template**, with no feature flag. Azure Monitor diagnostic settings route HTTP, console, and system logs to the existing Log Analytics workspace; no extra compute, gateway, workspace, or Application Insights resource is needed. The diagnostic setting has no standalone charge, but HTTP records add ingestion volume and potentially retention charges. Retention and daily ingestion-cap settings remain the template's cost controls. The workspace's daily cap is not a guaranteed spending ceiling; ingestion can exceed the threshold before stopping, and reaching it leaves logging gaps.
+
+Open the deployed **Log Analytics workspace → Logs**, select KQL mode if necessary, replace the app name below with `SERVICE_MCP_NAME` (`azd env get-value SERVICE_MCP_NAME`), and run:
+
+```kusto
+ContainerAppHTTPLogs
+| where TimeGenerated > ago(1h)
+| where ContainerAppName == "<container-app-name>"
+| extend RightmostForwardedIp =
+    trim(@"\s+", tostring(split(XForwardedFor, ",")[-1]))
+| project TimeGenerated, StartTime, Method, Path, StatusCode,
+          RequestDuration, XForwardedFor, RightmostForwardedIp,
+          UserAgent, RequestId
+| order by TimeGenerated desc
+| take 200
+```
+
+`XForwardedFor` lists the client/proxy IP chain. Administrators can inspect it to investigate traffic sources and proxy routing, but caller-supplied entries are not trustworthy proof of origin.
+
+`RightmostForwardedIp` extracts and trims the last address in `XForwardedFor`. Azure documents that Container Apps supplies the [rightmost address in the header forwarded to the application](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#http-headers). Administrators can use this calculated column to group requests by the last recorded hop, spot egress changes, and compare addresses with allowlisted CIDRs. It is not proof of the IP evaluated by `ipSecurityRestrictions`, which the logs do not explicitly identify; correlate known-source requests with ingress response details when troubleshooting access failures.
+
+Copilot requests can show Microsoft's service egress IP rather than the end user's device address. Use Entra claims for authenticated caller identity. `Path` can include query strings: clients must not put tokens or secrets there. Request bodies and bearer headers are not needed for this access-log view.
+
+The **Container Apps environment → Monitoring → Diagnostic settings** page shows the routing configuration. With the Azure Monitor destination, the Container App's **Logs** query blade may be disabled; use the workspace directly. **Log stream** still shows live console/system output, not this HTTP access-log table.
+
+Allow several minutes for ingestion and the HTTP table's first appearance. Only requests after logging is enabled are available; earlier HTTP requests cannot be recovered. Native HTTP logs can show ingress outcomes before Express handles a request, but do not assume every rejected connection or IP restriction denial produces a row. Container health probes are not necessarily public ingress traffic; send an external request when checking access logs.
+
+**Existing deployments:** `azd provision` changes the environment from direct Log Analytics logging to Azure Monitor routing and adds the diagnostic setting. New console/system records use `ContainerAppConsoleLogs` and `ContainerAppSystemLogs`; their fields include `ContainerAppName` and `Log` rather than `ContainerAppName_s` and `Log_s`. Old history remains in `ContainerAppConsoleLogs_CL` and `ContainerAppSystemLogs_CL` until retention expiry. Query those old tables separately, and update saved queries/alerts for the new tables. Allow for a logging gap while the routing changes.
+
+See [Azure logging verification](testing.md#azure-http-access-logging) for upgrade and reprovisioning checks. Microsoft documents the [HTTP log fields](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring#http-logs) and [logging destinations](https://learn.microsoft.com/en-us/azure/container-apps/log-options).
+
+### Optional Copilot ingress allowlist
+
+This Azure-only feature is **off by default**. To enable it in the selected azd environment, run `azd env set ENABLE_COPILOT_IP_RESTRICTIONS true` before `azd up` or `azd provision`. The enabled preprovision hook needs Bash, `curl`, and `jq` on Linux/macOS, or PowerShell 7 on Windows. It fetches and validates the [global Copilot MCP egress IP list](https://learn.microsoft.com/en-us/microsoft-365/copilot/connectors/federated-connectors-network-requirements); invalid or empty data stops provisioning instead of opening ingress. No local Node.js, Docker, or manual CIDR input is needed.
+
+The allowlist covers **every public path** on the Container App, including `/mcp`, `/healthz`, and OAuth protected-resource metadata. Entra token and scope validation remain required. Microsoft documents this list for declarative-agent and federated-connector MCP traffic, not sign-in or Cowork traffic. EU deployments have separate Microsoft guidance and are not supported by this option. Verify discovery, OAuth, and authenticated MCP calls in a test environment before relying on the restriction. Direct CLI/curl smoke tests from off-list IPs are expected to be denied at ingress.
+
+The same flag creates a scheduled Container Apps Job in the existing environment that runs every Monday at 06:00 UTC. Its system-assigned identity gets a custom role with Container App read/write permissions, assigned only on this app. Provisioning in this mode requires permission to create custom role definitions and role assignments. The job compares the validated list with live rules and submits one update when needed. Download or validation failures leave the live rules unchanged. Both provisioning and the job fetch fresh data; if overlapping writes temporarily leave an older snapshot, the next successful refresh reconciles it. Check job **Execution history** and the existing Log Analytics workspace for failures. Run the job on demand from the portal to retry or verify it.
+
+**Disable on an existing deployment:** Record `COPILOT_INGRESS_REFRESH_JOB_NAME`, `COPILOT_INGRESS_REFRESH_ROLE_ID`, and `COPILOT_INGRESS_REFRESH_ROLE_DEFINITION` with `azd env get-value`. Using the deployment subscription, stop any active job executions and delete the job in the Container Apps environment. Delete its assignment with `az role assignment delete --ids "<role-assignment-id>"` and its custom role with `az role definition delete --name "<role-definition-guid>"`. Then run `azd env set ENABLE_COPILOT_IP_RESTRICTIONS false` followed by `azd provision`. Check **Networking → Ingress → IP Restrictions** and clear any remaining `copilot-` rules. Incremental provisioning does not delete the job or its RBAC resources for you.
 
 ### Automatic registration settings
 
@@ -223,7 +267,7 @@ Use the scope from **Expose an API** explicitly; do not promise discovery-only c
 | Newly provisioned revision is unhealthy | Placeholder image until real application deployment completes; inspect build/deploy failures |
 | Entra setup/cleanup denied | Directory privileges and `az` tenant sign-in are separate from subscription RBAC and `azd` authentication |
 
-Inspect Azure logs in the Container App's **Log stream** and Log Analytics. Confirm the revision/image, ingress, probes, and non-secret environment settings in the portal. If a registration script fails partway, inventory its printed IDs before retrying; it does not roll back.
+Inspect console output in the Container App's **Log stream**, and historical console/system and [HTTP access logs](#http-access-logs-and-source-ips) in the Log Analytics workspace's **Logs** page. Confirm the revision/image, ingress, probes, and non-secret environment settings in the portal. If a registration script fails partway, inventory its printed IDs before retrying; it does not roll back.
 
 ## Cleanup
 

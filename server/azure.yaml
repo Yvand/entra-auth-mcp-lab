@@ -15,6 +15,13 @@ services:
       context: .
 
 hooks:
+  preprovision:
+    posix:
+      shell: sh
+      run: infra/hooks/preprovision-copilot-ingress.sh
+    windows:
+      shell: pwsh
+      run: infra/hooks/preprovision-copilot-ingress.ps1
   # Best-effort cleanup before `azd down` removes deployment outputs from the environment.
   # See docs/operations.md for ownership checks, permanent purge, and the opt-out.
   predown:
