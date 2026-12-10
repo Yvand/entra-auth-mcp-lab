@@ -111,13 +111,20 @@ Open the deployed **Log Analytics workspace → Logs**, select KQL mode if neces
 ContainerAppHTTPLogs
 | where TimeGenerated > ago(1h)
 | where ContainerAppName == "<container-app-name>"
+| extend RightmostForwardedIp =
+    trim(@"\s+", tostring(split(XForwardedFor, ",")[-1]))
 | project TimeGenerated, StartTime, Method, Path, StatusCode,
-          RequestDuration, XForwardedFor, UserAgent, RequestId
+          RequestDuration, XForwardedFor, RightmostForwardedIp,
+          UserAgent, RequestId
 | order by TimeGenerated desc
 | take 200
 ```
 
-`XForwardedFor` is the forwarded client-IP chain, not a verified user identity. Do not blindly trust the first address; interpretation depends on trusted proxies. Copilot requests can show Microsoft's service egress IP rather than the end user's device address. Use Entra claims for authenticated caller identity. `Path` can include query strings: clients must not put tokens or secrets there. Request bodies and bearer headers are not needed for this access-log view.
+`XForwardedFor` lists the client/proxy IP chain. Administrators can inspect it to investigate traffic sources and proxy routing, but caller-supplied entries are not trustworthy proof of origin.
+
+`RightmostForwardedIp` extracts and trims the last address in `XForwardedFor`. Azure documents that Container Apps supplies the [rightmost address in the header forwarded to the application](https://learn.microsoft.com/en-us/azure/container-apps/ingress-overview#http-headers). Administrators can use this calculated column to group requests by the last recorded hop, spot egress changes, and compare addresses with allowlisted CIDRs. It is not proof of the IP evaluated by `ipSecurityRestrictions`, which the logs do not explicitly identify; correlate known-source requests with ingress response details when troubleshooting access failures.
+
+Copilot requests can show Microsoft's service egress IP rather than the end user's device address. Use Entra claims for authenticated caller identity. `Path` can include query strings: clients must not put tokens or secrets there. Request bodies and bearer headers are not needed for this access-log view.
 
 The **Container Apps environment → Monitoring → Diagnostic settings** page shows the routing configuration. With the Azure Monitor destination, the Container App's **Logs** query blade may be disabled; use the workspace directly. **Log stream** still shows live console/system output, not this HTTP access-log table.
 
