@@ -76,16 +76,15 @@ resource refreshRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
   }
 }
 
-resource jobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(app.id, job.id, refreshRole.name)
-  scope: app
-  properties: {
+module jobRole 'copilot-ingress-refresh-role.bicep' = {
+  name: '${name}-role-assignment'
+  params: {
+    appName: appName
     roleDefinitionId: refreshRole.id
     principalId: job.identity.principalId
-    principalType: 'ServicePrincipal'
   }
 }
 
 output jobName string = job.name
-output roleAssignmentId string = jobRole.id
+output roleAssignmentId string = jobRole.outputs.roleAssignmentId
 output roleDefinitionName string = refreshRole.name
