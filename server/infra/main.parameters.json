@@ -44,6 +44,12 @@
     "publicBaseUrl": {
       "value": "${PUBLIC_BASE_URL=}"
     },
+    "enableCopilotIpRestrictions": {
+      "value": "${ENABLE_COPILOT_IP_RESTRICTIONS=false}"
+    },
+    "copilotIngressCidrs": {
+      "value": "${COPILOT_INGRESS_CIDRS=}"
+    },
     "mcpExists": {
       "value": "${SERVICE_MCP_RESOURCE_EXISTS=false}"
     }

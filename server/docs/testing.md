@@ -39,8 +39,22 @@ npx vitest run test/auth.test.ts -t "authenticate"
 | `test/auth.test.ts` | Bearer header handling, scope enforcement, claim allow-listing, valid/expired/wrong-issuer/wrong-audience/untrusted-key tokens, and configuration |
 | `test/server.test.ts` | Own loopback HTTP server; public endpoints, 401/403/405 paths, malformed authenticated JSON, initialize/list/whoami |
 | `test/hooks.test.ts` | Mocked Azure CLI; owned-object deletion order, ownership mismatches, Deleted items retry, and predown-only wiring |
+| `test/copilot-ingress-hook.test.ts` | Matching CIDRs and safe handling of disabled, failed, empty, and invalid feeds; Bash cases require `jq`, and PowerShell cases require `pwsh` |
 
 Token tests generate RSA keys and sign tokens locally with `jose`; they do not contact Entra. Hook tests do not delete real objects. Bash must be available for the Bash hook cases; PowerShell cases are included only when `pwsh` is available. On Windows, run the full suite in a compatible Bash-capable environment such as WSL. Type checking includes source and tests; build compiles the production source. There is no dedicated lint script.
+
+## Azure HTTP access logging
+
+Offline tests do not establish that Azure is collecting requests. Run these infrastructure acceptance checks only against an authorized Azure test deployment. See [logging operation and queries](operations.md#http-access-logs-and-source-ips).
+
+1. Before updating an existing environment, inspect its supported diagnostic categories. Get its resource ID from the portal, then run `az monitor diagnostic-settings categories list --resource "<environment-resource-id>"`. Confirm `ContainerAppHTTPLogs`, `ContainerAppConsoleLogs`, and `ContainerAppSystemLogs` are available in the target environment/region. An unavailable category is a prerequisite issue, not a reason to silently omit HTTP logging.
+2. Review an ARM what-if for the intended parameters before applying: expect the existing environment/workspace to remain, the logging destination to change, and an environment diagnostic setting to be added. No compute replacement, ingress change, or new role assignment should be caused by logging. Normal deployment hooks and independently enabled features still apply.
+3. Provision and finish application deployment if needed; HTTP logging requires no feature flag. From a permitted source, send external `/healthz` and unauthenticated `POST /mcp` requests as in the live checks below. Optionally add a non-secret `x-request-id` header such as `http-logging-check-1` to distinguish a request. Expect 200 and 401 respectively from the application.
+4. After ingestion delay, run the operations guide's HTTP query. Confirm method, path, status, duration, request ID, and `XForwardedFor` for those requests. Do not inject a forwarded-IP header to establish a real source IP. Verify new console/system entries also reach `ContainerAppConsoleLogs` and `ContainerAppSystemLogs`; old `_CL` history is queried separately.
+5. If the optional Copilot ingress allowlist is enabled, use an allowed source for successful requests; off-list sources are denied before application authentication. Observe denial logs separately without requiring every denial to appear. Do not disable the allowlist merely to claim access-log success.
+6. Reprovision and confirm the same diagnostic setting still enables all three categories without creating duplicates. Send new requests and verify continued collection, distinguishing them by `StartTime` and request ID from older or late-arriving rows.
+
+Report offline compilation/tests separately from any completed live checks. A successful deployment or an empty query alone does not prove HTTP logging and source-IP collection work.
 
 ## Live verification (local or Azure)
 
