@@ -103,6 +103,16 @@ test("ATK creates the app with the same name used by both source manifests", asy
   assert.equal(creationName, agent.name);
 });
 
+test("the documented 12-character suffix fits the 30-character short app name", async () => {
+  const suffix = "-12345678901";
+  const { manifest } = await buildPackage({
+    configured: true,
+    values: { ...configuredValues, APP_NAME_SUFFIX: suffix },
+  });
+  assert.ok(manifest.name.short.endsWith(suffix));
+  assert.ok(manifest.name.short.length <= 30, `"${manifest.name.short}" exceeds 30 characters`);
+});
+
 test("missing, unknown, and recursively unresolved ATK variables are rejected", async () => {
   for (const key of ["TEAMS_APP_ID", "MCP_ENDPOINT", "MCP_AUTH_CONFIG_ID"]) {
     const values = { ...configuredValues };
