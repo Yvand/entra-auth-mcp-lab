@@ -17,10 +17,10 @@ extension microsoftGraphV1
 
 param environmentName string
 
-@description('Optional exact API app display name. Empty uses Forge World MCP - API - <environment>.')
+@description('Optional exact API app display name. Empty uses Forge World MCP - API - <azdEnvName>.')
 param apiDisplayName string = ''
 
-@description('Optional exact shared Copilot Web-client display name. Empty uses Forge World MCP - Copilot Client - <environment>.')
+@description('Optional exact shared Copilot Web-client display name. Empty uses Forge World MCP - Copilot Client - <azdEnvName>.')
 param clientDisplayName string = ''
 
 @description('Web redirect URI for the Copilot authorization code flow. The default is the Microsoft Teams OAuth callback.')
