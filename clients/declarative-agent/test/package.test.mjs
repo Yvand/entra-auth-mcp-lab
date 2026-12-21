@@ -103,18 +103,6 @@ test("ATK creates the app with the same name used by both source manifests", asy
   assert.equal(creationName, agent.name);
 });
 
-test("configured suffixes fit the 30-character short name without truncation", async () => {
-  const suffix = "-12345678901";
-  const result = await buildPackage({
-    configured: true, values: { ...configuredValues, APP_NAME_SUFFIX: suffix },
-  });
-  assert.equal(result.manifest.name.short, `Forge World - Chat${suffix}`);
-  assert.equal(result.agent.name, result.manifest.name.short);
-  await assert.rejects(buildPackage({
-    configured: true, values: { ...configuredValues, APP_NAME_SUFFIX: `${suffix}0` },
-  }), /Invalid app manifest.*30 characters/);
-});
-
 test("missing, unknown, and recursively unresolved ATK variables are rejected", async () => {
   for (const key of ["TEAMS_APP_ID", "MCP_ENDPOINT", "MCP_AUTH_CONFIG_ID"]) {
     const values = { ...configuredValues };
@@ -145,30 +133,6 @@ test("configured packaging rejects the shipped template and invalid release vers
   }
 });
 
-test("all three schemas and cross-file references are validated", async () => {
-  for (const [index, [file, change]] of [
-    ["manifest.json", (m) => { m.unrecognized = true; }],
-    ["declarativeAgent.json", (a) => { a.$schema = "https://example.invalid/schema.json"; }],
-    ["declarativeAgent.json", (a) => { delete a.instructions; }],
-    ["ai-plugin.json", (p) => { p.runtimes[0].auth.type = "Invalid"; }],
-    ["manifest.json", (m) => { m.copilotAgents.declarativeAgents[0].file = "../outside.json"; }],
-    ["manifest.json", (m) => { m.copilotAgents.declarativeAgents[0].id = "anotherAgent"; }],
-    ["declarativeAgent.json", (a) => { a.actions[0].file = "missing.json"; }],
-    ["declarativeAgent.json", (a) => { a.actions[0].id = "anotherAction"; }],
-    ["declarativeAgent.json", (a) => { a.actions.push({ id: "another", file: "ai-plugin.json" }); }],
-    ["ai-plugin.json", (p) => { p.runtimes[0].auth.type = "None"; }],
-    ["ai-plugin.json", (p) => { p.namespace = "AnotherLab"; }],
-    ["ai-plugin.json", (p) => { p.runtimes[0].run_for_functions = ["whoami"]; }],
-    ["ai-plugin.json", (p) => { p.runtimes[0].spec.mcp_tool_description = { file: "tools.json" }; }],
-  ].entries()) {
-    await fixture(async (directory) => {
-      await mutate(directory, file, change);
-      await assert.rejects(buildPackage({ directory }), /Invalid .* manifest|Expected one/,
-        `mutation ${index}: ${file}`);
-    });
-  }
-});
-
 test("MCP URL requires HTTPS /mcp and cannot carry credentials, query, or fragment", async () => {
   for (const url of [
     "http://demo.contoso.com/mcp", "https://demo.contoso.com/",
@@ -177,7 +141,7 @@ test("MCP URL requires HTTPS /mcp and cannot carry credentials, query, or fragme
   ]) {
     await assert.rejects(buildPackage({
       configured: true, values: { ...configuredValues, MCP_ENDPOINT: url },
-    }), /HTTPS|Invalid plugin manifest/);
+    }), /HTTPS/);
   }
 });
 

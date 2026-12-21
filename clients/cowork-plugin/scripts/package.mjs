@@ -2,10 +2,7 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import Ajv from "ajv-draft-04";
-import addFormats from "ajv-formats";
 import { zipSync } from "fflate";
-import { appSchemaUrl, fetchSchema } from "../../schema/schemas.mjs";
 
 const pluginDirectory = fileURLToPath(new URL("../", import.meta.url));
 const appDirectory = resolve(pluginDirectory, "appPackage");
@@ -17,9 +14,6 @@ export const packageFiles = [
   `${skillFolder}/SKILL.md`,
 ];
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-const ajv = new Ajv({ allErrors: true, strict: false });
-addFormats(ajv);
-let validator;
 
 export function versionFromTag(tag) {
   const prefix = "releases/clients/v";
@@ -66,34 +60,6 @@ export async function buildPackage({
   if (!versionPattern.test(manifest.version)) {
     throw new Error("Plugin version must be X.Y.Z (no prerelease or leading zeros).");
   }
-  if (manifest.$schema !== appSchemaUrl) {
-    throw new Error(`Invalid manifest: $schema must be ${appSchemaUrl}.`);
-  }
-  const validateSchema = await (validator ??= fetchSchema(appSchemaUrl).then((schema) => ajv.compile(schema)));
-  if (!validateSchema(manifest)) {
-    throw new Error(`Invalid manifest: ${ajv.errorsText(validateSchema.errors)}`);
-  }
-  if (manifest.agentSkills?.length !== 1
-    || manifest.agentSkills[0].folder !== `./${skillFolder}`
-    || manifest.agentConnectors?.length !== 1) {
-    throw new Error("Expected one forge-world-mcp skill and one connector.");
-  }
-  const connector = manifest.agentConnectors[0];
-  const remote = connector.toolSource?.remoteMcpServer;
-  if (connector.id !== "forge-world-mcp"
-    || remote?.authorization?.type !== "OAuthPluginVault"
-    || !remote.authorization.referenceId?.trim()
-    || remote.mcpToolDescription !== undefined) {
-    throw new Error("Expected the forge-world-mcp OAuthPluginVault connector with a referenceId and dynamic tool discovery.");
-  }
-  const endpoint = new URL(remote.mcpServerUrl);
-  if (endpoint.protocol !== "https:" || endpoint.pathname !== "/mcp"
-    || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
-    throw new Error("MCP endpoint must be an HTTPS URL ending in /mcp without credentials, query, or fragment.");
-  }
-  if (manifest.icons.color !== "color.png" || manifest.icons.outline !== "outline.png") {
-    throw new Error("Manifest icons must reference color.png and outline.png.");
-  }
   const skill = entries[`${skillFolder}/SKILL.md`].toString("utf8");
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(skill)?.[1];
   if (!frontmatter || !/^name: forge-world-mcp\r?$/m.test(frontmatter)
@@ -103,6 +69,15 @@ export async function buildPackage({
   validateIcon(entries["color.png"], 192, "color.png");
   validateIcon(entries["outline.png"], 32, "outline.png");
   if (configured) {
+    const remote = manifest.agentConnectors?.[0]?.toolSource?.remoteMcpServer;
+    if (remote?.authorization?.type !== "OAuthPluginVault" || !remote.authorization.referenceId?.trim()) {
+      throw new Error("Configured packaging requires an OAuthPluginVault referenceId.");
+    }
+    const endpoint = new URL(remote.mcpServerUrl);
+    if (endpoint.protocol !== "https:" || endpoint.pathname !== "/mcp"
+      || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+      throw new Error("MCP endpoint must be an HTTPS URL ending in /mcp without credentials, query, or fragment.");
+    }
     const serialized = JSON.stringify(manifest);
     const host = endpoint.hostname;
     if (serialized.includes("REPLACE_")

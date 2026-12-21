@@ -58,11 +58,11 @@ Offline automated tests provide their own configuration and local signing keys; 
 
 Project naming is defined in `server/docs/operations.md#project-and-deployment-names`. Use `forge-world-mcp` for machine names. Preserve the subscription/environment-based Graph ownership checks. Display-name overrides are exact, while defaults include the azd environment.
 
-Run `npm ci`, `npm test`, and `npm run package` from `clients/cowork-plugin/` for validation and template packaging. The packager downloads the pinned Microsoft schema. Use `npm run package -- --configured` only after replacing placeholders.
+Run `npm ci`, `npm test`, and `npm run package` from `clients/cowork-plugin/` for template packaging. The packager does not check Microsoft schema conformance. Use `npm run package -- --configured` only after replacing placeholders.
 
 ## Copilot declarative agent
 
-`clients/declarative-agent/` is an ATK project for Microsoft 365 Copilot Chat, not Cowork. Its five-file package has an app manifest v1.31 referencing a declarative agent v1.9 and MCP plugin v2.4. Both packagers fetch the pinned Microsoft URLs in `clients/schema/schemas.mjs`. The plugin uses authenticated `RemoteMCPServer` dynamic discovery; instructions call `whoami` and `echo`. Both demos keep distinct Microsoft 365 app IDs and client-specific OAuth auth configs while reusing the Entra Web client.
+`clients/declarative-agent/` is an ATK project for Microsoft 365 Copilot Chat, not Cowork. Its five-file package has an app manifest v1.31 referencing a declarative agent v1.9 and MCP plugin v2.4. The plugin uses authenticated `RemoteMCPServer` dynamic discovery; instructions call `whoami` and `echo`. Both demos keep distinct Microsoft 365 app IDs and client-specific OAuth auth configs while reusing the Entra Web client.
 
 Secret creation and portal auth-config registration are manual for both download/source paths. ATK receives only `MCP_AUTH_CONFIG_ID` and the endpoint, never OAuth credentials; do not add `oauth/register`, extra Entra resources, or tenant-wide publication to the personal testing lifecycle.
 

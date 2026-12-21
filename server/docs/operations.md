@@ -75,7 +75,7 @@ Azure resources also carry `project: forge-world-mcp` alongside `azd-env-name`; 
 
 The Container App name uses the full slug and fits the 32-character limit with the 13-character hash. ACR names omit hyphens because only alphanumerics are allowed.
 
-Microsoft 365 short names fit the 30-character limit. ATK app creation, the short/full Chat app name, and the Chat agent use the same name with `APP_NAME_SUFFIX` appended (normally `-dev`, at most 12 characters including punctuation). Longer suffixes are rejected, not truncated.
+Microsoft 365 short names have a 30-character limit. ATK app creation, the short/full Chat app name, and the Chat agent use the same name with `APP_NAME_SUFFIX` appended. Keep the suffix to at most 12 characters including punctuation (`-dev` is the default).
 
 Applications and their service principals (shown under **Enterprise applications**) share the same effective display name. Empty/unset display-name overrides select the environment-aware defaults; explicit nonempty overrides are used exactly, without appending a suffix. Graph upsert keys and ownership tags do not depend on these display-name overrides. Continue identifying objects by their generated IDs, not names alone.
 

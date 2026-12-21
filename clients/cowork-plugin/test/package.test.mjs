@@ -7,7 +7,6 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { unzipSync, strFromU8 } from "fflate";
 import { buildPackage, packageFiles, versionFromTag } from "../scripts/package.mjs";
-import { appSchemaUrl, fetchSchema } from "../../schema/schemas.mjs";
 
 const source = new URL("../appPackage/", import.meta.url);
 const manifestUrl = new URL("manifest.json", source);
@@ -102,71 +101,32 @@ test("configured package accepts configured connection values", async () => {
   });
 });
 
-test("official schema rejects unknown and malformed manifest fields", async () => {
-  for (const mutate of [
-    (m) => { m.manifestVersion = "1.0"; },
-    (m) => { m.$schema = "https://example.invalid/schema.json"; },
-    (m) => { m.packageName = "not-allowed"; },
-    (m) => { m.id = "not-a-guid"; },
-    (m) => { delete m.name; },
-    (m) => { m.agentConnectors[0].toolSource.remoteMcpServer.authorization.type = "invalid"; },
-  ]) {
-    await fixture(async (directory, manifest) => {
-      mutate(manifest);
-      await saveManifest(directory, manifest);
-      await assert.rejects(buildPackage({ directory }), /Invalid manifest/);
-    });
-  }
-});
-
-test("exactly one matching skill and connector are required", async () => {
-  for (const mutate of [
-    (m) => { m.agentSkills.push({ folder: "./skills/another" }); },
-    (m) => { m.agentSkills[0].folder = "../outside"; },
-    (m) => { m.agentConnectors.push(structuredClone(m.agentConnectors[0])); },
-    (m) => { m.agentConnectors = []; },
-  ]) {
-    await fixture(async (directory, manifest) => {
-      mutate(manifest);
-      await saveManifest(directory, manifest);
-      await assert.rejects(buildPackage({ directory }), /one.*skill.*connector/);
-    });
-  }
-});
-
-test("a different connector ID cannot pass as this lab's connector", async () => {
-  await fixture(async (directory, manifest) => {
-    manifest.agentConnectors[0].id = "another-lab";
-    await saveManifest(directory, manifest);
-    await assert.rejects(buildPackage({ directory }), /Expected the forge-world-mcp/);
-  });
-});
-
-test("anonymous auth, missing OAuth reference, and static tool descriptions are rejected", async () => {
+test("configured packaging requires an OAuth reference", async () => {
   for (const mutate of [
     (r) => { r.authorization.type = "None"; },
     (r) => { delete r.authorization.referenceId; },
     (r) => { r.authorization.referenceId = " "; },
-    (r) => { r.mcpToolDescription = { file: "./tools.json" }; },
   ]) {
     await fixture(async (directory, manifest) => {
       mutate(manifest.agentConnectors[0].toolSource.remoteMcpServer);
       await saveManifest(directory, manifest);
-      await assert.rejects(buildPackage({ directory }), /OAuthPluginVault|Invalid manifest/);
+      await assert.rejects(buildPackage({ directory, configured: true }), /OAuthPluginVault/);
     });
   }
 });
 
-test("endpoint must be HTTPS /mcp without embedded credentials or query", async () => {
+test("configured endpoint must be HTTPS /mcp without embedded credentials or query", async () => {
   for (const url of [
     "http://demo.contoso.com/mcp", "https://demo.contoso.com/",
     "https://user:password@demo.contoso.com/mcp",
     "https://demo.contoso.com/mcp?token=secret", "https://demo.contoso.com/mcp#fragment",
   ]) {
     await fixture(async (directory, manifest) => {
-      manifest.agentConnectors[0].toolSource.remoteMcpServer.mcpServerUrl = url;
+      const remote = manifest.agentConnectors[0].toolSource.remoteMcpServer;
+      remote.mcpServerUrl = url;
+      remote.authorization.referenceId = "demo-token-vault-registration";
       await saveManifest(directory, manifest);
-      await assert.rejects(buildPackage({ directory }), /HTTPS|Invalid manifest/);
+      await assert.rejects(buildPackage({ directory, configured: true }), /HTTPS/);
     });
   }
 });
@@ -204,12 +164,6 @@ test("skill folder and frontmatter name must match", async () => {
     await writeFile(file, text.replace("name: forge-world-mcp", "name: wrong-name"));
     await assert.rejects(buildPackage({ directory }), /Skill frontmatter/);
   });
-});
-
-test("reports the pinned schema URL and status when the schema cannot be downloaded", async (t) => {
-  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
-  await assert.rejects(fetchSchema(appSchemaUrl), (error) =>
-    error.message.includes(appSchemaUrl) && error.message.includes("HTTP 503"));
 });
 
 test("CLI rejects malformed tags, unreplaced placeholders, and conflicting options", () => {

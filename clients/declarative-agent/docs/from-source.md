@@ -6,7 +6,7 @@
 
 ## Prerequisites
 
-- Git, Node.js 24+, and internet access to download the [pinned Microsoft schemas](../../schema/README.md) for packaging and tests.
+- Git, Node.js 24+, and npm for packaging and tests.
 - VS Code with [Microsoft 365 Agents Toolkit](https://aka.ms/M365AgentsToolkit) 6.12.0+ for the MCP authoring workflow, or the [ATK CLI](https://learn.microsoft.com/en-us/microsoftteams/platform/toolkit/microsoft-365-agents-toolkit-cli).
 - For provisioning/installing, an eligible Microsoft 365 account with Copilot access and custom-app upload enabled.
 - An existing HTTPS MCP server and a manually created [agent auth config](../../docs/oauth-setup.md#3-create-the-client-specific-auth-config). ATK does not create Entra apps, secrets, or auth configs in this project.

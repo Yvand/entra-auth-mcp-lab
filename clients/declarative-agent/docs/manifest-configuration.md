@@ -55,4 +55,4 @@ In the ATK source, four variables are rendered into the same five-file package:
 
 `npm run package` renders a reusable release template without tenant values. `npm run package -- --configured` reads `env/.env.dev` (or `--connection-file <path>`) and requires actual configured values. It does not import connection settings from your shell or execute environment-file contents.
 
-Both builders use the same source manifests. The local packager downloads the [pinned Microsoft schemas](../../schema/README.md) and validates the manifests, references, auth/discovery configuration, endpoint, icons, placeholders, and allowed files. ATK additionally provides its own package validation. Neither proves live OAuth success.
+Both builders use the same source manifests. The local packager renders the variables, checks the required files and icons, and checks connection values in configured mode. It does not validate Microsoft schema conformance. ATK performs its own package validation; neither proves live OAuth success.
