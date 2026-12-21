@@ -21,7 +21,7 @@
     "color": "color.png",
     "outline": "outline.png"
   },
-  "accentColor": "#A78BFA",
+  "accentColor": "#D8473E",
   "copilotAgents": {
     "declarativeAgents": [
       {

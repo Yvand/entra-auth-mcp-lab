@@ -6,7 +6,7 @@
 
 The installed app's short name is **Forge World - Cowork**, with full name **Forge World - Cowork**. These follow the shared [project naming conventions](../../server/docs/operations.md#project-and-deployment-names).
 
-![Amber Forge World Cowork cog and its white outline variant.](docs/images/branding-preview.png)
+![Brass-amber Forge World cog with an ore shard, alongside its white outline.](docs/images/branding-preview.png)
 
 Color icon (left) and enlarged outline artwork (right).
 

@@ -6,7 +6,7 @@
 
 The installed app/agent's short name is **Forge World - Chat**, with full app name **Forge World - Chat**. ATK appends its environment suffix, normally `-dev`; see the shared [naming conventions](../../server/docs/operations.md#project-and-deployment-names).
 
-![Cyan Forge World Chat cogitator bubble and its white outline variant.](docs/images/branding-preview.png)
+![Ember-red Forge World cog with a cogitator message glyph, alongside its white outline.](docs/images/branding-preview.png)
 
 Color icon (left) and enlarged outline artwork (right).
 
