@@ -5,9 +5,7 @@ import { parseArgs, parseEnv } from "node:util";
 import Ajv from "ajv-draft-04";
 import addFormats from "ajv-formats";
 import { zipSync } from "fflate";
-import appSchema from "../schema/MicrosoftTeams.v1.30.schema.json" with { type: "json" };
-import agentSchema from "../schema/declarative-agent.v1.9.schema.json" with { type: "json" };
-import pluginSchema from "../schema/plugin.v2.4.schema.json" with { type: "json" };
+import { appSchemaUrl, agentSchemaUrl, pluginSchemaUrl, fetchSchema } from "../../schema/schemas.mjs";
 
 const clientDirectory = fileURLToPath(new URL("../", import.meta.url));
 const appDirectory = resolve(clientDirectory, "appPackage");
@@ -27,7 +25,9 @@ export const templateValues = {
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
-const validators = [appSchema, agentSchema, pluginSchema].map((schema) => ajv.compile(schema));
+const schemaUrls = [appSchemaUrl, agentSchemaUrl, pluginSchemaUrl];
+const manifestKinds = ["app", "agent", "plugin"];
+let validators;
 
 export function versionFromTag(tag) {
   const prefix = "releases/clients/v";
@@ -101,12 +101,20 @@ export async function buildPackage({
     throw new Error("Agent package version must be X.Y.Z (no prerelease or leading zeros).");
   }
   for (const [index, document] of documents.entries()) {
-    if (!validators[index](document)) {
-      throw new Error(`Invalid ${["app", "agent", "plugin"][index]} manifest: ${ajv.errorsText(validators[index].errors)}`);
+    if (document.$schema !== schemaUrls[index]) {
+      throw new Error(`Invalid ${manifestKinds[index]} manifest: $schema must be ${schemaUrls[index]}.`);
+    }
+  }
+  const validate = await (validators ??= Promise.all(
+    schemaUrls.map((url) => fetchSchema(url).then((schema) => ajv.compile(schema))),
+  ));
+  for (const [index, document] of documents.entries()) {
+    if (!validate[index](document)) {
+      throw new Error(`Invalid ${manifestKinds[index]} manifest: ${ajv.errorsText(validate[index].errors)}`);
     }
   }
   const agents = manifest.copilotAgents?.declarativeAgents;
-  if (manifest.manifestVersion !== "1.30" || agents?.length !== 1
+  if (agents?.length !== 1
     || agents[0].id !== "forgeWorldMcpAgent" || agents[0].file !== "declarativeAgent.json"
     || manifest.agentConnectors !== undefined || manifest.agentSkills !== undefined
     || agent.version !== "v1.9" || agent.actions?.length !== 1

@@ -6,12 +6,12 @@
 
 ## Prerequisites
 
-- Git and Node.js 24+ for offline packaging/tests.
+- Git, Node.js 24+, and internet access to download the [pinned Microsoft schemas](../../schema/README.md) for packaging and tests.
 - VS Code with [Microsoft 365 Agents Toolkit](https://aka.ms/M365AgentsToolkit) 6.12.0+ for the MCP authoring workflow, or the [ATK CLI](https://learn.microsoft.com/en-us/microsoftteams/platform/toolkit/microsoft-365-agents-toolkit-cli).
 - For provisioning/installing, an eligible Microsoft 365 account with Copilot access and custom-app upload enabled.
 - An existing HTTPS MCP server and a manually created [agent auth config](../../docs/oauth-setup.md#3-create-the-client-specific-auth-config). ATK does not create Entra apps, secrets, or auth configs in this project.
 
-## 1. Validate the public template offline
+## 1. Validate the public template
 
 **Goal:** check the project without tenant credentials or a running server.
 
@@ -77,7 +77,7 @@ By contrast, the [recommended download + admin-upload path](../README.md#choose-
 
 This is not `azd provision`: it creates no Azure hosting or additional Entra registrations. The project intentionally has no tenant-wide/store publish lifecycle and no OAuth-registration actions. Use [installation guidance](install-and-test.md) for tenant policy and admin-upload alternatives.
 
-## 4. Build a configured package offline
+## 4. Build a configured package locally
 
 **Goal:** inspect a configured archive without re-provisioning.
 
@@ -93,7 +93,7 @@ For another non-secret connection file:
 npm run package -- --configured --connection-file /path/to/connection.env
 ```
 
-The output is `build/forge-world-mcp-declarative-agent-configured-1.0.0.zip`. Missing variables, template IDs, unresolved expressions, and connection placeholders fail packaging. The offline build and Toolkit use the same manifest files.
+The output is `build/forge-world-mcp-declarative-agent-configured-1.0.0.zip`. Missing variables, template IDs, unresolved expressions, and connection placeholders fail packaging. The local packager and Toolkit use the same manifest files.
 
 Alternatively, run Toolkit's native packaging without provisioning:
 
@@ -105,7 +105,7 @@ This requires a populated environment/app ID. Do not put an arbitrary unregister
 
 ## 5. Test, update, and remove
 
-Follow the [live tool checks](install-and-test.md#2-open-the-agent-and-test-both-tools). Offline/schema validation and package upload are not authenticated acceptance tests.
+Follow the [live tool checks](install-and-test.md#2-open-the-agent-and-test-both-tools). Schema validation and package upload are not authenticated acceptance tests.
 
 Keep the same `TEAMS_APP_ID` for updates, increase the app package version when required, then provision and personally install the new package. If the endpoint/auth config changes, update the environment and repackage; rotating a secret requires updating the portal, not the package.
 

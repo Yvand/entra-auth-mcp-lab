@@ -51,7 +51,7 @@ Without a supplied message, the instructions use `Hello from Microsoft 365 Copil
 
 Disconnect/sign out of the agent's connection (see **Chat settings > Agents** where available) and confirm a new call prompts for authentication. If Cowork is already configured, check it still works: the agent should use its own auth config without changing Cowork's.
 
-The two apps have different Microsoft 365 app GUIDs, but reuse the same Entra Web-client ID by default, so `whoami.clientId` is the same. A successful upload, offline tests, and `/healthz` alone do not prove this flow. Do not publish identity output or tokens.
+The two apps have different Microsoft 365 app GUIDs, but reuse the same Entra Web-client ID by default, so `whoami.clientId` is the same. A successful upload, packaging tests, and `/healthz` alone do not prove this flow. Do not publish identity output or tokens.
 
 ## Troubleshooting
 

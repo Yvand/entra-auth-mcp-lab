@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import Ajv from "ajv-draft-04";
 import addFormats from "ajv-formats";
 import { zipSync } from "fflate";
-import schema from "../schema/MicrosoftTeams.v1.29.schema.json" with { type: "json" };
+import { appSchemaUrl, fetchSchema } from "../../schema/schemas.mjs";
 
 const pluginDirectory = fileURLToPath(new URL("../", import.meta.url));
 const appDirectory = resolve(pluginDirectory, "appPackage");
@@ -19,7 +19,7 @@ export const packageFiles = [
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const ajv = new Ajv({ allErrors: true, strict: false });
 addFormats(ajv);
-const validateSchema = ajv.compile(schema);
+let validator;
 
 export function versionFromTag(tag) {
   const prefix = "releases/clients/v";
@@ -66,14 +66,17 @@ export async function buildPackage({
   if (!versionPattern.test(manifest.version)) {
     throw new Error("Plugin version must be X.Y.Z (no prerelease or leading zeros).");
   }
+  if (manifest.$schema !== appSchemaUrl) {
+    throw new Error(`Invalid manifest: $schema must be ${appSchemaUrl}.`);
+  }
+  const validateSchema = await (validator ??= fetchSchema(appSchemaUrl).then((schema) => ajv.compile(schema)));
   if (!validateSchema(manifest)) {
     throw new Error(`Invalid manifest: ${ajv.errorsText(validateSchema.errors)}`);
   }
-  if (manifest.manifestVersion !== "1.29"
-    || manifest.agentSkills?.length !== 1
+  if (manifest.agentSkills?.length !== 1
     || manifest.agentSkills[0].folder !== `./${skillFolder}`
     || manifest.agentConnectors?.length !== 1) {
-    throw new Error("Expected manifest v1.29, one forge-world-mcp skill, and one connector.");
+    throw new Error("Expected one forge-world-mcp skill and one connector.");
   }
   const connector = manifest.agentConnectors[0];
   const remote = connector.toolSource?.remoteMcpServer;

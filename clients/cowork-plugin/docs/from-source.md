@@ -6,7 +6,7 @@
 
 ## Prerequisites
 
-- A repository checkout, Node.js **24+**, and npm.
+- A repository checkout, Node.js **24+**, npm, and internet access to download the [pinned Microsoft schema](../../schema/README.md).
 - For a configured package: the same [server and OAuth prerequisites](oauth-setup.md) as the download path, including the generated shared Copilot client or a suitable manually managed Web client.
 
 Run commands from **`clients/cowork-plugin/`** (`cd clients/cowork-plugin` from the repository root).
@@ -48,7 +48,7 @@ This creates `build/forge-world-mcp-cowork-plugin-configured-<manifest-version>.
 npm run package -- --configured --version 1.0.1
 ```
 
-The packager checks the [pinned official schema](../schema/README.md), skill/connector shape, icon dimensions, and [four-file allow-list](manifest-configuration.md#3-check-the-package-layout). Configured mode also rejects `REPLACE_` markers and reserved-domain MCP endpoints (`example.com`, `example.net`, `example.org`, their subdomains, and `.invalid` hosts). It does not contact Microsoft 365, Entra, or the server and does not prove authentication works.
+The packager downloads the [pinned Microsoft schema](../../schema/README.md) and checks the skill/connector shape, icon dimensions, and [four-file allow-list](manifest-configuration.md#3-check-the-package-layout). Configured mode also rejects `REPLACE_` markers and reserved-domain MCP endpoints (`example.com`, `example.net`, `example.org`, their subdomains, and `.invalid` hosts). These checks do not contact your tenant or MCP server or prove authentication works.
 
 To validate an edited download with this tool, put its four files in a checkout's `appPackage/`, preserving the skill subfolder, then run configured packaging. Use a disposable checkout if you need to preserve the original template.
 

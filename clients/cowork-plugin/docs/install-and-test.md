@@ -47,7 +47,7 @@ With [Tech-Adept or Magos assigned](../../../server/docs/entra-app-registrations
 
 Without an explicit message the skill uses `Hello from Microsoft 365 Copilot`. Messages must contain 1-4000 characters; over-length input is reported, not truncated.
 
-Disconnect/sign out and confirm the host asks for authentication again. Offline tests, a successful upload, or `/healthz` are not substitutes for this check. Identity output can contain personal data; do not publish it.
+Disconnect/sign out and confirm the host asks for authentication again. Packaging tests, a successful upload, or `/healthz` are not substitutes for this check. Identity output can contain personal data; do not publish it.
 
 ## Troubleshooting
 

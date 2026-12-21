@@ -17,7 +17,7 @@
 
 **Note:** You may optionally update the manifest's `developer` section with your own publisher details.
 
-Save valid JSON. Keep `OAuthPluginVault`, manifest/schema version **1.29**, the connector ID, and skill folder/name unchanged. This template has one skill and one remote connector; Cowork discovers tools dynamically, so no static tool catalog is needed.
+Save valid JSON. Keep `OAuthPluginVault`, manifest/schema version **1.31**, the connector ID, and skill folder/name unchanged. This template has one skill and one remote connector; Cowork discovers tools dynamically, so no static tool catalog is needed.
 
 The short app name is `Forge World - Cowork`; its full name is `Forge World - Cowork`. The skill uses the `forge-world-mcp` connector, displayed as `Forge World Sacred Cogitator`. Keep those references aligned when customizing names.
 

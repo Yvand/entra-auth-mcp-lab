@@ -18,4 +18,4 @@ Before publishing the draft, confirm it contains:
 | Chat | `forge-world-mcp-declarative-agent-template-<version>.zip` |
 | Cowork | `forge-world-mcp-cowork-plugin-template-<version>.zip` |
 
-Check that both ZIPs show the intended version and retain their connection placeholders. For an offline rehearsal, run `npm ci`, `npm test`, and `npm run package -- --tag releases/clients/v1.2.3` from each client directory. The ZIPs appear in each client's `build/` directory; no tag push, tenant, or credentials are needed.
+Check that both ZIPs show the intended version and retain their connection placeholders. For a local rehearsal, run `npm ci`, `npm test`, and `npm run package -- --tag releases/clients/v1.2.3` from each client directory. The ZIPs appear in each client's `build/` directory. Packaging downloads the [pinned Microsoft schemas](../schema/README.md); no tag push, tenant, or credentials are needed.

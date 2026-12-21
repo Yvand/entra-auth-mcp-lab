@@ -3,11 +3,11 @@ import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { unzipSync, strFromU8 } from "fflate";
 import { buildPackage, packageFiles, versionFromTag } from "../scripts/package.mjs";
+import { appSchemaUrl, fetchSchema } from "../../schema/schemas.mjs";
 
 const source = new URL("../appPackage/", import.meta.url);
 const manifestUrl = new URL("manifest.json", source);
@@ -104,6 +104,8 @@ test("configured package accepts configured connection values", async () => {
 
 test("official schema rejects unknown and malformed manifest fields", async () => {
   for (const mutate of [
+    (m) => { m.manifestVersion = "1.0"; },
+    (m) => { m.$schema = "https://example.invalid/schema.json"; },
     (m) => { m.packageName = "not-allowed"; },
     (m) => { m.id = "not-a-guid"; },
     (m) => { delete m.name; },
@@ -204,10 +206,10 @@ test("skill folder and frontmatter name must match", async () => {
   });
 });
 
-test("pinned schema retains the reviewed checksum", async () => {
-  const schema = await readFile(new URL("../schema/MicrosoftTeams.v1.29.schema.json", import.meta.url));
-  assert.equal(createHash("sha256").update(schema).digest("hex"),
-    "53e860fd650fd03fe587379d92af6c91374e791f041ce3f26c92d5e74aeafa0b");
+test("reports the pinned schema URL and status when the schema cannot be downloaded", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  await assert.rejects(fetchSchema(appSchemaUrl), (error) =>
+    error.message.includes(appSchemaUrl) && error.message.includes("HTTP 503"));
 });
 
 test("CLI rejects malformed tags, unreplaced placeholders, and conflicting options", () => {
