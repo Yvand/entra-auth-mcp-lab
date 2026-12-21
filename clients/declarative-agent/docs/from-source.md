@@ -59,13 +59,15 @@ Environment state and generated packages are ignored. Do not add a Web-client se
 
 **Goal:** register/update the Microsoft 365 app, not deploy another server.
 
-Sign into your eligible Microsoft 365 account in Toolkit, select the `dev` environment, and run **Provision**. From the CLI:
+Sign into your eligible Microsoft 365 account in Toolkit, select the `dev` environment, and run **Provision**. This Toolkit workflow does not require an Azure sign-in. From the CLI:
 
 ```bash
-atk auth login
+atk auth login m365
 atk provision --env dev
 atk install --file-path build/appPackage.dev.zip --scope Personal
 ```
+
+For `atk` commands that accept `--env`, `--env dev` selects `env/.env.dev` in `clients/declarative-agent/`. This Toolkit environment belongs only to the declarative agent. It is separate from the `azd` environment used to deploy the MCP server, and the two names do not need to match.
 
 This source workflow uses an app entry in **[Teams Developer Portal > Apps](https://dev.teams.microsoft.com/apps)**. On first provision, `teamsApp/create` creates the entry automatically and saves its ID as `TEAMS_APP_ID`, which becomes `manifest.json`: `id`. You do not need to create the entry manually first or use `ENTRA_COPILOT_CLIENT_APP_ID` as its ID.
 
