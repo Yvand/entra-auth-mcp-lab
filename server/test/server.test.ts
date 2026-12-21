@@ -111,9 +111,9 @@ describe("unauthenticated access", () => {
     const token = await sign({ sub: "sub-1", roles: ["Magos"] });
     const response = await mcpRequest(toolCall("activate_waaagh_defense_protocol"), token);
     expect(response.status).toBe(403);
-    expect(response.headers.get("www-authenticate")).toContain(
-      'error="insufficient_scope"',
-    );
+    const challenge = response.headers.get("www-authenticate");
+    expect(challenge).toContain('error="insufficient_scope"');
+    expect(challenge).toContain('scope="mcp.invoke"');
   });
 });
 

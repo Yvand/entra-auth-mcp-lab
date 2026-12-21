@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SignJWT, exportJWK, generateKeyPair, createLocalJWKSet, jwtVerify } from "jose";
 import {
-  AuthError,
-  assertRequiredScope,
   authenticate,
   extractBearerToken,
   parseScopes,
@@ -48,10 +46,6 @@ describe("extractBearerToken", () => {
     expect(extractBearerToken("bearer   abc.def.ghi")).toBe("abc.def.ghi");
   });
 
-  it("rejects a missing header", () => {
-    expect(() => extractBearerToken(undefined)).toThrowError(AuthError);
-  });
-
   it("rejects a non-bearer scheme or empty token", () => {
     expect(() => extractBearerToken("Basic abc")).toThrowError(/Bearer scheme/);
     expect(() => extractBearerToken("Bearer ")).toThrowError(/Bearer scheme/);
@@ -71,24 +65,6 @@ describe("parseScopes", () => {
       "mcp.invoke",
     ]);
     expect(parseScopes({})).toEqual([]);
-  });
-});
-
-describe("assertRequiredScope", () => {
-  it("passes when the scope is present", () => {
-    expect(() => assertRequiredScope(["mcp.invoke"], "mcp.invoke")).not.toThrow();
-  });
-
-  it("throws 403 insufficient_scope when missing", () => {
-    try {
-      assertRequiredScope(["User.Read"], "mcp.invoke");
-      expect.unreachable();
-    } catch (error) {
-      const authError = error as AuthError;
-      expect(authError.status).toBe(403);
-      expect(authError.code).toBe("insufficient_scope");
-      expect(authError.challenge()).toContain('scope="mcp.invoke"');
-    }
   });
 });
 

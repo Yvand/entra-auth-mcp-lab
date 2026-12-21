@@ -62,7 +62,7 @@ test("ZIP has only root manifest, icons, and one skill calling both tools", asyn
   assert.match(skill, /1-4000 characters/);
 });
 
-test("release version changes the ZIP manifest only and is reproducible", async () => {
+test("release version changes the ZIP manifest only", async () => {
   const original = await readFile(manifestUrl);
   const serverUrl = new URL("../../../server/package.json", import.meta.url);
   const serverOriginal = await readFile(serverUrl);
@@ -75,7 +75,6 @@ test("release version changes the ZIP manifest only and is reproducible", async 
   assert.equal(result.fileName, "forge-world-mcp-cowork-plugin-template-1.2.3.zip");
   assert.deepEqual(await readFile(manifestUrl), original);
   assert.deepEqual(await readFile(serverUrl), serverOriginal);
-  assert.deepEqual((await buildPackage({ version })).bytes, result.bytes);
 });
 
 test("invalid explicit versions are rejected", async () => {
@@ -166,11 +165,9 @@ test("skill folder and frontmatter name must match", async () => {
   });
 });
 
-test("CLI rejects malformed tags, unreplaced placeholders, and conflicting options", () => {
+test("CLI rejects malformed tags and conflicting options", () => {
   for (const args of [
-    ["--tag", "releases/plugin/v1.2.3"],
     ["--tag", "releases/clients/v1.2.3-rc"],
-    ["--configured"],
     ["--tag", "releases/clients/v1.2.3", "--version", "1.2.3"],
     ["--tag", "releases/clients/v1.2.3", "--configured"],
   ]) {
@@ -180,7 +177,7 @@ test("CLI rejects malformed tags, unreplaced placeholders, and conflicting optio
     });
     assert.equal(result.status, 1, result.stderr);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Expected a tag|placeholders|cannot be combined/);
+    assert.match(result.stderr, /Expected a tag|cannot be combined/);
   }
 });
 

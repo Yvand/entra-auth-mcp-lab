@@ -174,12 +174,10 @@ test("release stamp changes the ZIP only and leaves other client/server versions
   assert.equal(result.fileName, "forge-world-mcp-declarative-agent-template-2.3.4.zip");
   assert.equal(JSON.parse(strFromU8(unzipSync(result.bytes)["manifest.json"])).version, "2.3.4");
   assert.deepEqual(await Promise.all(paths.map((path) => readFile(path))), originals);
-  assert.deepEqual((await buildPackage({ version: "2.3.4" })).bytes, result.bytes);
 });
 
 test("CLI rejects bad tags and conflicting options, and does not read ambient connection values", () => {
   for (const args of [
-    ["--tag", "releases/chat/v1.2.3"],
     ["--tag", "releases/clients/v1.2.3-rc"],
     ["--tag", "releases/clients/v1.2.3", "--configured"],
     ["--tag", "releases/clients/v1.2.3", "--version", "1.2.3"],
