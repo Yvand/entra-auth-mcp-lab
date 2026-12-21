@@ -8,7 +8,7 @@ This is reference material for an already configured server. New users should st
 
 The project is **Forge World MCP**; the repository, azd project, and server npm package use **`forge-world-mcp`**. MCP clients see **Forge World Sacred Cogitator** when they initialize.
 
-`<environment>` is your azd environment (the guides use `dev`). `<token>` is the existing 13-character hash of subscription, environment, and location; `<owner>` is the subscription/environment hash used for Graph identity and ownership. Hashes distinguish deployments but do not replace application-ID and ownership checks.
+`<azdEnvName>` is the Azure Developer CLI environment name you create or select, such as `dev` in `azd env new dev`. `<token>` is the 13-character hash of subscription, environment, and location; `<owner>` is the subscription/environment hash used for Graph identity and ownership. Hashes distinguish deployments but do not replace application-ID and ownership checks.
 
 ### Server
 
@@ -16,7 +16,7 @@ The project is **Forge World MCP**; the repository, azd project, and server npm 
 
 | Asset or object | Default name |
 | --- | --- |
-| Azure resource group | `rg-forge-world-mcp-<environment>` |
+| Azure resource group | `rg-forge-world-mcp-<azdEnvName>` |
 | Container App | `ca-forge-world-mcp-<token>` |
 | Container Apps environment | `cae-forge-world-mcp-<token>` |
 | Container Apps platform-managed infrastructure group (when created) | `ME_cae-forge-world-mcp-<token>` |
@@ -28,7 +28,7 @@ The project is **Forge World MCP**; the repository, azd project, and server npm 
 
 | Asset or object | Default name |
 | --- | --- |
-| Entra API application and enterprise application | `Forge World MCP - API - <environment>` |
+| Entra API application and enterprise application | `Forge World MCP - API - <azdEnvName>` |
 | Graph API `uniqueName` | `forge-world-mcp-api-<owner>` |
 
 #### Local runtime
@@ -43,9 +43,9 @@ The project is **Forge World MCP**; the repository, azd project, and server npm 
 
 | Asset or object | Default name |
 | --- | --- |
-| Shared Entra Copilot application and enterprise application | `Forge World MCP - Copilot Client - <environment>` |
+| Shared Entra Copilot application and enterprise application | `Forge World MCP - Copilot Client - <azdEnvName>` |
 | Graph client `uniqueName` | `forge-world-mcp-copilot-client-<owner>` |
-| Suggested shared-client secret description | `forge-world-mcp-copilot-<environment>` |
+| Suggested shared-client secret description | `forge-world-mcp-copilot-<azdEnvName>` |
 
 #### Microsoft 365 apps and configuration
 
@@ -58,7 +58,7 @@ The project is **Forge World MCP**; the repository, azd project, and server npm 
 | Declarative agent ID | `forgeWorldMcpAgent` |
 | Declarative action ID / plugin namespace | `forgeWorldMcp` / `ForgeWorldMcp` |
 | Chat plugin human-readable name | `Forge World - Chat` |
-| Suggested manual Cowork / Chat auth-config names | `forge-world-mcp-cowork-oauth-<environment>` / `forge-world-mcp-chat-oauth-<environment>` |
+| Suggested manual Cowork / Chat auth-config names | `forge-world-mcp-cowork-oauth-<azdEnvName>` / `forge-world-mcp-chat-oauth-<azdEnvName>` |
 
 #### Local packages and archives
 
@@ -87,7 +87,7 @@ The [azd service definition](../azure.yaml) uses ACR remote builds (`docker.remo
 
 | Resource | Configuration |
 | --- | --- |
-| Resource group | `rg-forge-world-mcp-<environment>` |
+| Resource group | `rg-forge-world-mcp-<azdEnvName>` |
 | Container App | External HTTPS ingress; 0.5 vCPU/1 GiB; min 0/max 3 replicas |
 | Container Apps environment | Consumption hosting; Azure Monitor routes console, system, and HTTP logs to Log Analytics |
 | Container Registry | Basic; admin credentials disabled |
@@ -151,8 +151,8 @@ Optional overrides are set with `azd env set <name> <value>` before provisioning
 | Setting | Default/purpose |
 | --- | --- |
 | `MCP_REQUIRED_SCOPE` | `mcp.invoke`; short scope exposed and enforced by the API |
-| `ENTRA_API_DISPLAY_NAME` | `Forge World MCP - API - <environment>` |
-| `ENTRA_CLIENT_DISPLAY_NAME` | `Forge World MCP - Copilot Client - <environment>`; custom display names remain supported |
+| `ENTRA_API_DISPLAY_NAME` | `Forge World MCP - API - <azdEnvName>` |
+| `ENTRA_CLIENT_DISPLAY_NAME` | `Forge World MCP - Copilot Client - <azdEnvName>`; custom display names remain supported |
 | `ENTRA_CLIENT_REDIRECT_URI` | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`; the shared Copilot Web callback, not a localhost/API URL |
 | `ENTRA_AUTHORIZE_AZURE_CLI_CLIENT` | `true`; set `false` to disable Azure CLI preauthorization |
 | `ENTRA_AZURE_CLI_APP_ID` | `04b07795-8ddb-461a-bbee-02f9e1bf7b46`; Azure CLI's well-known app ID |
@@ -372,4 +372,4 @@ Repeat deliberately for each independently managed registration you intend to re
 
 In Azure, verify the selected deployment's resource group/resources are absent. In Entra, verify the intended registrations and service principals are absent from active views and, if purge was requested, from Deleted items. A "not found" result is different from a permission/network error; do not treat every CLI failure as successful deletion.
 
-After verification and any recovery, optionally remove only the specific local `.azure/<environment>/` state directory and `.env` you no longer need. Do not remove all environments or the repository. Removing local state alone never deletes remote resources and can lose IDs needed for recovery.
+After verification and any recovery, optionally remove only the specific local `.azure/<azdEnvName>/` state directory and `.env` you no longer need. Do not remove all environments or the repository. Removing local state alone never deletes remote resources and can lose IDs needed for recovery.

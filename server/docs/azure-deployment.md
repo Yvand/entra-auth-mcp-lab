@@ -75,7 +75,7 @@ Record the HTTPS endpoint (including `/mcp`), tenant ID, API app ID, and Copilot
 
 `ENTRA_COPILOT_CLIENT_APP_ID` identifies the generated **shared Copilot Web client**, not the API, Microsoft 365 app GUID, or later developer-portal auth config. Use it for both demos when creating/reusing the client's secret and filling in the portal's **Client ID** field. See the [ID/scope reference](entra-app-registrations.md#understand-the-values).
 
-azd saves deployment values in the selected `.azure/<environment>/` state, including the effective creation flag used by cleanup. It does not export them into your terminal.
+azd saves deployment values under `.azure/<azdEnvName>/` (`.azure/dev/` in this walkthrough), including the effective creation flag used by cleanup. It does not export them into your terminal.
 
 ## 5. Verify the deployment
 

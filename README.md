@@ -18,7 +18,7 @@ A fictional asteroid mine and a learning lab for Microsoft Entra authorization. 
 
 **Release ZIPs are configuration templates, not install-ready apps.** They include no server or OAuth credentials. Download users need no clone, Node.js, npm, or ATK; developers can use the separate source workflows.
 
-Both clients reuse `ENTRA_COPILOT_CLIENT_APP_ID` (`Forge World MCP - Copilot Client - <environment>` by default), with client-specific auth configs.
+Both clients reuse `ENTRA_COPILOT_CLIENT_APP_ID` (`Forge World MCP - Copilot Client - <azdEnvName>` by default), with client-specific auth configs.
 
 ## Other approaches and reference
 

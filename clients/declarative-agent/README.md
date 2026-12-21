@@ -46,7 +46,7 @@ The commands below use `1.2.3` as an example; substitute your downloaded version
 
 Record the **HTTPS MCP endpoint**, **tenant ID**, **full requested API scope**, and **Web-client ID** from [Azure deployment step 4](../../server/docs/azure-deployment.md#4-collect-the-client-connection-values).
 
-Reuse **`ENTRA_COPILOT_CLIENT_APP_ID`** (`Forge World MCP - Copilot Client - <environment>` by default), even if you have not installed Cowork. It is an Entra Web-client ID, not an agent app GUID or auth config ID. With independently managed registrations, use your existing suitable client or the [manual alternative](../docs/manual-web-client.md).
+Reuse **`ENTRA_COPILOT_CLIENT_APP_ID`** (`Forge World MCP - Copilot Client - <azdEnvName>` by default), even if you have not installed Cowork. It is an Entra Web-client ID, not an agent app GUID or auth config ID. With independently managed registrations, use your existing suitable client or the [manual alternative](../docs/manual-web-client.md).
 
 ## 3. Complete manual OAuth setup
 

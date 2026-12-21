@@ -54,7 +54,7 @@ Offline automated tests provide their own configuration and local signing keys; 
 
 ## Copilot Cowork plugin
 
-`clients/cowork-plugin/appPackage/` contains a unified app manifest v1.29, icons, one skill calling both `whoami` and `echo`, and an OAuthPluginVault MCP connector. It is a configuration template: never embed tokens or client secrets. Automatic deployment creates the shared Copilot Web client (`Forge World MCP - Copilot Client - <environment>` by default); both demos reuse `ENTRA_COPILOT_CLIENT_APP_ID`. Preserve the Graph identity key and cleanup ownership. Local/Azure live checks still use Azure CLI's own authorized registration.
+`clients/cowork-plugin/appPackage/` contains a unified app manifest v1.29, icons, one skill calling both `whoami` and `echo`, and an OAuthPluginVault MCP connector. It is a configuration template: never embed tokens or client secrets. Automatic deployment creates the shared Copilot Web client (`Forge World MCP - Copilot Client - <azdEnvName>` by default); both demos reuse `ENTRA_COPILOT_CLIENT_APP_ID`. Preserve the Graph identity key and cleanup ownership. Local/Azure live checks still use Azure CLI's own authorized registration.
 
 Project naming is defined in `server/docs/operations.md#project-and-deployment-names`. Use `forge-world-mcp` for machine names. Preserve the subscription/environment-based Graph ownership checks. Display-name overrides are exact, while defaults include the azd environment.
 

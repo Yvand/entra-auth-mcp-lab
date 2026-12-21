@@ -39,7 +39,7 @@ Record the **HTTPS MCP endpoint**, **tenant ID**, **full requested scope**, and 
 
 **Goal:** allow Microsoft 365 to sign users into your API and store credentials outside the package.
 
-Follow **[Set up the Cowork OAuth client](docs/oauth-setup.md)**. Reuse the generated **shared Web client** (named `Forge World MCP - Copilot Client - <environment>` by default), create/reuse its secret manually, and create Cowork's auth config in the **Teams developer portal**. Bicep has already configured its callback and API permission/consent; do not create a second Entra app. This also works without installing the declarative agent.
+Follow **[Set up the Cowork OAuth client](docs/oauth-setup.md)**. Reuse the generated **shared Web client** (named `Forge World MCP - Copilot Client - <azdEnvName>` by default), create/reuse its secret manually, and create Cowork's auth config in the **Teams developer portal**. Bicep has already configured its callback and API permission/consent; do not create a second Entra app. This also works without installing the declarative agent.
 
 Return here with the resulting **OAuth client registration ID** (auth config ID). This is not the API ID or `ENTRA_COPILOT_CLIENT_APP_ID`: only the portal's auth config ID goes in the manifest.
 

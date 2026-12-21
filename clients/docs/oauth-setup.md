@@ -20,7 +20,7 @@ For a [local server](../../server/docs/local-development.md), use a public HTTPS
 
 **Goal:** use the right registration without creating a duplicate.
 
-Open [Entra admin center](https://entra.microsoft.com) in the API's tenant, then **App registrations > All applications**. Find the application by **`ENTRA_COPILOT_CLIENT_APP_ID`**, not by display name alone. Its default display name is `Forge World MCP - Copilot Client - <environment>`.
+Open [Entra admin center](https://entra.microsoft.com) in the API's tenant, then **App registrations > All applications**. Find the application by **`ENTRA_COPILOT_CLIENT_APP_ID`**, not by display name alone. Its default display name is `Forge World MCP - Copilot Client - <azdEnvName>`.
 
 For the guide's `dev` environment, this is `Forge World MCP - Copilot Client - dev`, with the same name under **Enterprise applications**. Custom display-name overrides are exact and may differ; see the [naming conventions](../../server/docs/operations.md#project-and-deployment-names).
 
