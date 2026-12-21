@@ -14,7 +14,7 @@ export const packageFiles = [
   "outline.png",
 ];
 export const templateValues = {
-  TEAMS_APP_ID: "a7fd7e02-32f3-4f4f-9256-38f1b287e5f2",
+  TEAMS_APP_ID: "7253c514-62fe-4f86-b0bd-bd5921e33bc9",
   APP_NAME_SUFFIX: "",
   MCP_ENDPOINT: "https://mcp.example.com/mcp",
   MCP_AUTH_CONFIG_ID: "REPLACE_WITH_OAUTH_REGISTRATION_ID",
