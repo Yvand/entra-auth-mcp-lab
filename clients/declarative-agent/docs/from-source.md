@@ -51,7 +51,7 @@ Edit `env/.env.dev`:
 | `APP_NAME_SUFFIX` | `-dev`, or your preferred suffix of at most 12 characters, including punctuation |
 | `TEAMSFX_ENV` | Keep `dev` for this environment |
 
-Review publisher/privacy/terms details in `appPackage/manifest.json` as described in the [manifest checklist](manifest-configuration.md#1-configure-the-downloaded-files).
+Leave the placeholders in `appPackage/` unchanged; Toolkit fills them in from `env/.env.dev` when packaging. Review the publisher, privacy, and terms fields in `appPackage/manifest.json` and edit them only if needed.
 
 Environment state and generated packages are ignored. Do not add a Web-client secret or token to any project file. The Entra Web-client ID is used only when manually setting up OAuth; `MCP_AUTH_CONFIG_ID` references that configuration.
 
