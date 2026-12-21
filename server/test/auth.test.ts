@@ -117,6 +117,7 @@ describe("toTokenIdentity", () => {
       username: "user@contoso.com",
       name: "Test User",
       scopes: ["mcp.invoke"],
+      roles: [],
       issuer: ISSUER,
       audience: AUDIENCE,
       issuedAt: 1,

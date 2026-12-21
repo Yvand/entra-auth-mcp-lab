@@ -41,17 +41,17 @@ function cli(args, env = process.env) {
   });
 }
 
-test("release tags accept canonical numeric versions only in this client namespace", () => {
+test("release tags accept canonical numeric versions only in the shared client namespace", () => {
   for (const version of ["0.0.0", "1.2.3", "10.20.300"]) {
-    assert.equal(versionFromTag(`releases/declarative-agent/v${version}`), version);
+    assert.equal(versionFromTag(`releases/clients/v${version}`), version);
   }
   for (const tag of [
-    "", "v1.2.3", "releases/cowork-plugin/v1.2.3", "releases/server/v1.2.3",
-    "releases/declarative-agent/v1.2", "releases/declarative-agent/v1.2.3.4",
-    "releases/declarative-agent/v1.2.3-beta", "releases/declarative-agent/v1.2.3+build",
-    "releases/declarative-agent/v01.2.3", "releases/declarative-agent/v1.02.3",
-    "releases/declarative-agent/v1.2.03", "releases/declarative-agent/v1.2.3\n",
-    "releases/declarative-agent/v1.2.3/extra", "releases/declarative-agent/v$(echo unsafe)",
+    "", "v1.2.3", "releases/chat/v1.2.3", "releases/server/v1.2.3",
+    "releases/clients/v1.2", "releases/clients/v1.2.3.4",
+    "releases/clients/v1.2.3-beta", "releases/clients/v1.2.3+build",
+    "releases/clients/v01.2.3", "releases/clients/v1.02.3",
+    "releases/clients/v1.2.03", "releases/clients/v1.2.3\n",
+    "releases/clients/v1.2.3/extra", "releases/clients/v$(echo unsafe)",
   ]) {
     assert.throws(() => versionFromTag(tag), /Expected a tag/);
   }
@@ -70,8 +70,7 @@ test("offline template links app to agent to authenticated dynamic MCP action", 
   assert.equal(plugin.runtimes[0].spec.url, templateValues.MCP_ENDPOINT);
   assert.deepEqual(plugin.functions, []);
   assert.deepEqual(plugin.runtimes[0].run_for_functions, ["*"]);
-  assert.match(agent.instructions, /First call whoami with \{\}/);
-  assert.match(agent.instructions, /Then call echo/);
+  assert.match(agent.instructions, /call whoami with \{\}, then echo/);
   assert.match(agent.instructions, /Hello from Microsoft 365 Copilot/);
   assert.match(agent.instructions, /1-4000/);
   assert.doesNotMatch(Object.values(entries).map(strFromU8).join(""), /\$\{\{/);
@@ -85,9 +84,9 @@ test("configured rendering resolves the same source without including unrelated 
     values: { ...configuredValues, UNUSED_LOCAL_VALUE: "must-not-be-packaged" },
   });
   assert.equal(result.manifest.id, configuredValues.TEAMS_APP_ID);
-  assert.equal(result.agent.name, "Entra Auth MCP Lab - Chat-dev");
+  assert.equal(result.agent.name, "Forge World - Chat-dev");
   assert.equal(result.manifest.name.short, result.agent.name);
-  assert.equal(result.manifest.name.full, "Entra Auth MCP Lab - Chat-dev");
+  assert.equal(result.manifest.name.full, "Forge World - Chat-dev");
   assert.equal(result.plugin.runtimes[0].spec.url, configuredValues.MCP_ENDPOINT);
   assert.equal(result.plugin.runtimes[0].auth.reference_id, configuredValues.MCP_AUTH_CONFIG_ID);
   const entries = unzipSync(result.bytes);
@@ -106,11 +105,11 @@ test("ATK creates the app with the same name used by both source manifests", asy
 });
 
 test("configured suffixes fit the 30-character short name without truncation", async () => {
-  const suffix = "-1234";
+  const suffix = "-12345678901";
   const result = await buildPackage({
     configured: true, values: { ...configuredValues, APP_NAME_SUFFIX: suffix },
   });
-  assert.equal(result.manifest.name.short, `Entra Auth MCP Lab - Chat${suffix}`);
+  assert.equal(result.manifest.name.short, `Forge World - Chat${suffix}`);
   assert.equal(result.agent.name, result.manifest.name.short);
   await assert.rejects(buildPackage({
     configured: true, values: { ...configuredValues, APP_NAME_SUFFIX: `${suffix}0` },
@@ -207,8 +206,8 @@ test("release stamp changes the ZIP only and leaves other client/server versions
     new URL("../../../server/package.json", import.meta.url),
   ];
   const originals = await Promise.all(paths.map((path) => readFile(path)));
-  const result = await buildPackage({ version: versionFromTag("releases/declarative-agent/v2.3.4") });
-  assert.equal(result.fileName, "entra-auth-mcp-lab-declarative-agent-template-2.3.4.zip");
+  const result = await buildPackage({ version: versionFromTag("releases/clients/v2.3.4") });
+  assert.equal(result.fileName, "forge-world-mcp-declarative-agent-template-2.3.4.zip");
   assert.equal(JSON.parse(strFromU8(unzipSync(result.bytes)["manifest.json"])).version, "2.3.4");
   assert.deepEqual(await Promise.all(paths.map((path) => readFile(path))), originals);
   assert.deepEqual((await buildPackage({ version: "2.3.4" })).bytes, result.bytes);
@@ -216,10 +215,10 @@ test("release stamp changes the ZIP only and leaves other client/server versions
 
 test("CLI rejects bad tags and conflicting options, and does not read ambient connection values", () => {
   for (const args of [
-    ["--tag", "releases/cowork-plugin/v1.2.3"],
-    ["--tag", "releases/declarative-agent/v1.2.3-rc"],
-    ["--tag", "releases/declarative-agent/v1.2.3", "--configured"],
-    ["--tag", "releases/declarative-agent/v1.2.3", "--version", "1.2.3"],
+    ["--tag", "releases/chat/v1.2.3"],
+    ["--tag", "releases/clients/v1.2.3-rc"],
+    ["--tag", "releases/clients/v1.2.3", "--configured"],
+    ["--tag", "releases/clients/v1.2.3", "--version", "1.2.3"],
     ["--connection-file", "anything"],
   ]) {
     const result = cli(args);
@@ -235,14 +234,14 @@ test("CLI rejects bad tags and conflicting options, and does not read ambient co
 });
 
 test("CLI packages a tag and configured env file without modifying either", async () => {
-  const output = join(clientDirectory, "build/entra-auth-mcp-lab-declarative-agent-template-9.8.7.zip");
-  const configuredOutput = join(clientDirectory, "build/entra-auth-mcp-lab-declarative-agent-configured-1.0.0.zip");
+  const output = join(clientDirectory, "build/forge-world-mcp-declarative-agent-template-9.8.7.zip");
+  const configuredOutput = join(clientDirectory, "build/forge-world-mcp-declarative-agent-configured-1.0.0.zip");
   const temporary = await mkdtemp(join(tmpdir(), "agent-env-"));
   const envFile = join(temporary, "connection.env");
   const envText = Object.entries(configuredValues).map(([key, value]) => `${key}=${value}`).join("\n");
   await writeFile(envFile, `${envText}\nUNUSED_LOCAL_VALUE=excluded\n`);
   try {
-    assert.equal(cli(["--tag", "releases/declarative-agent/v9.8.7"]).status, 0);
+    assert.equal(cli(["--tag", "releases/clients/v9.8.7"]).status, 0);
     assert.equal(JSON.parse(strFromU8(unzipSync(await readFile(output))["manifest.json"])).version, "9.8.7");
     const result = cli(["--configured", "--connection-file", envFile]);
     assert.equal(result.status, 0, result.stderr);

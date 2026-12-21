@@ -1,4 +1,4 @@
-# Copilot instructions for `entra-auth-mcp-lab`
+# Copilot instructions for `forge-world-mcp`
 
 ## Local setup and validation
 
@@ -21,7 +21,8 @@ The `server/` directory is a small TypeScript HTTP server for an OAuth-protected
 
 - `src/config.ts`: loads required environment values (`ENTRA_TENANT_ID`, `ENTRA_AUDIENCE`) and the optional delegated scope (`MCP_REQUIRED_SCOPE`, default `mcp.invoke`), validates configuration, and derives the Entra issuer and JWKS URLs.
 - `src/auth.ts`: validates bearer tokens against the tenant JWKS, checks issuer/audience/expiry, extracts the identity, and enforces the required delegated scope from the `scp` claim.
-- `src/mcp-server.ts`: creates an MCP server instance for each authenticated request and registers the tools `whoami` and `echo`.
+- `src/mcp-server.ts`: creates an MCP server per authenticated request and registers diagnostics plus tools allowed by the caller's role.
+- `src/mining-tools.ts`: holds the fictional catalog and stateless simulator tools.
 - `src/app.ts`: wires Express + the stateless `StreamableHTTPServerTransport`, enforces auth before body parsing, and exposes `/mcp`, `/healthz`, and the OAuth protected-resource metadata endpoint.
 - `src/index.ts`: bootstraps the app and logs the expected issuer, audience, and scope.
 - `test/*.test.ts`: verifies token validation, config handling, and authenticated HTTP/MCP request flows end-to-end.
@@ -33,6 +34,7 @@ The app is intentionally designed around a single, simple pattern: authenticate 
 - Treat this as an Entra-protected MCP API, not a generic Express API. Every call to `/mcp` must carry a valid bearer token and the configured delegated scope.
 - `ENTRA_AUDIENCE` may contain multiple comma-separated values. Keep it aligned with the actual `aud` claim in issued tokens; do not assume only the Application ID URI form is valid.
 - `scp` is the delegated scope source. The code expects a space-delimited scope string and throws `insufficient_scope` when the required delegated permission is absent.
+- Entra user app roles are `Tech-Adept` and `Magos`; Magos includes Tech-Adept access. Read roles from the verified `roles` claim; they never replace the delegated scope. Keep discovery and calls role-filtered in the request-scoped server.
 - The `whoami` tool intentionally exposes only a safe, minimal set of claims (`sub`, `oid`, `tid`, `azp`/`appid`, `preferred_username`/`upn`, `name`, `scp`, etc.) and deliberately drops other payload data.
 - The app uses stateless MCP transport and rejects non-POST methods on `/mcp`; no session state should be introduced without updating both the auth flow and the tests.
 - The `PUBLIC_BASE_URL` value is used in OAuth metadata and `WWW-Authenticate` challenge headers; set it correctly when behind a reverse proxy or non-local hostname.
@@ -52,11 +54,11 @@ Offline automated tests provide their own configuration and local signing keys; 
 
 ## Copilot Cowork plugin
 
-`clients/cowork-plugin/appPackage/` contains a unified app manifest v1.29, icons, one skill calling both `whoami` and `echo`, and an OAuthPluginVault MCP connector. It is a configuration template: never embed tokens or client secrets. Automatic deployment creates the shared Copilot Web client (`Entra Auth MCP Lab - Copilot Client - <environment>` by default); both demos reuse `ENTRA_COPILOT_CLIENT_APP_ID`. Preserve the Graph identity key and cleanup ownership. Local/Azure live checks still use Azure CLI's own authorized registration.
+`clients/cowork-plugin/appPackage/` contains a unified app manifest v1.29, icons, one skill calling both `whoami` and `echo`, and an OAuthPluginVault MCP connector. It is a configuration template: never embed tokens or client secrets. Automatic deployment creates the shared Copilot Web client (`Forge World MCP - Copilot Client - <environment>` by default); both demos reuse `ENTRA_COPILOT_CLIENT_APP_ID`. Preserve the Graph identity key and cleanup ownership. Local/Azure live checks still use Azure CLI's own authorized registration.
 
-Project naming is defined in `server/docs/operations.md#project-and-deployment-names`. Use `entra-auth-mcp-lab` for machine names, with documented short forms only for platform limits. Graph uniqueNames and ownership tags use the new project namespace for fresh deployments only; do not adopt or purge registrations from earlier namespaces. Display-name overrides are exact, while defaults include the azd environment.
+Project naming is defined in `server/docs/operations.md#project-and-deployment-names`. Use `forge-world-mcp` for machine names. Preserve the subscription/environment-based Graph ownership checks. Display-name overrides are exact, while defaults include the azd environment.
 
-Run `npm ci`, `npm test`, and `npm run package` from `clients/cowork-plugin/` for offline validation and template packaging. Use `npm run package -- --configured` only after replacing placeholders. `.github/workflows/release-plugin.yml` releases template ZIPs for strict `releases/cowork-plugin/vX.Y.Z` tags; versions are stamped in memory, not into the source manifest or server.
+Run `npm ci`, `npm test`, and `npm run package` from `clients/cowork-plugin/` for offline validation and template packaging. Use `npm run package -- --configured` only after replacing placeholders.
 
 ## Copilot declarative agent
 
@@ -64,4 +66,4 @@ Run `npm ci`, `npm test`, and `npm run package` from `clients/cowork-plugin/` fo
 
 Secret creation and portal auth-config registration are manual for both download/source paths. ATK receives only `MCP_AUTH_CONFIG_ID` and the endpoint, never OAuth credentials; do not add `oauth/register`, extra Entra resources, or tenant-wide publication to the personal testing lifecycle.
 
-Run `npm ci`, `npm test`, and `npm run package` from `clients/declarative-agent/`. Configured offline packaging reads ignored `env/.env.dev` or `--connection-file`; template packaging requires no tenant values. Keep pinned schemas, explicit archive allowlists, and deterministic version stamping. `.github/workflows/release-agent.yml` creates draft template releases only for strict `releases/declarative-agent/vX.Y.Z` tags. Never describe a template ZIP, upload, or schema check as live authenticated success.
+Run `npm ci`, `npm test`, and `npm run package` from `clients/declarative-agent/`. Configured offline packaging reads ignored `env/.env.dev` or `--connection-file`; template packaging requires no tenant values. Keep pinned schemas, explicit archive allowlists, and deterministic version stamping. `.github/workflows/release-clients.yml` drafts one release with both template ZIPs for strict `releases/clients/vX.Y.Z` tags, stamping both manifests in memory. Never describe a template ZIP, upload, or schema check as live authenticated success.

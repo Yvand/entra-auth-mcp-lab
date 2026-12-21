@@ -1,5 +1,5 @@
 {
-  "name": "entra-auth-mcp-lab-declarative-agent",
+  "name": "forge-world-mcp-declarative-agent",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
   },
   "author": {
     "name": "Yvand",
-    "url": "https://github.com/Yvand/entra-auth-mcp-lab"
+    "url": "https://github.com/Yvand/forge-world-mcp"
   },
   "scripts": {
     "test": "node --test",

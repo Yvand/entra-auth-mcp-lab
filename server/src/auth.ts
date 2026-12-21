@@ -1,6 +1,9 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { AppConfig } from "./config.js";
 
+export const APP_ROLES = ["Tech-Adept", "Magos"] as const;
+export type AppRole = (typeof APP_ROLES)[number];
+
 /** Identity information we are willing to surface to tools. */
 export interface TokenIdentity {
   subject: string;
@@ -10,6 +13,7 @@ export interface TokenIdentity {
   username?: string;
   name?: string;
   scopes: string[];
+  roles: AppRole[];
   issuer: string;
   audience: string;
   issuedAt?: number;
@@ -87,6 +91,7 @@ export function assertRequiredScope(
 export function toTokenIdentity(payload: JWTPayload): TokenIdentity {
   const claims = payload as JWTPayload & Record<string, unknown>;
   const audience = Array.isArray(payload.aud) ? payload.aud[0] : payload.aud;
+  const rawRoles = claims.roles;
 
   const str = (key: string): string | undefined => {
     const value = claims[key];
@@ -110,6 +115,9 @@ export function toTokenIdentity(payload: JWTPayload): TokenIdentity {
     username: str("preferred_username") ?? str("upn"),
     name: str("name"),
     scopes: parseScopes(payload),
+    roles: Array.isArray(rawRoles) && rawRoles.every((role) => typeof role === "string")
+      ? APP_ROLES.filter((role) => rawRoles.includes(role))
+      : [],
     issuer: payload.iss ?? "",
     audience: audience ?? "",
     issuedAt: payload.iat,

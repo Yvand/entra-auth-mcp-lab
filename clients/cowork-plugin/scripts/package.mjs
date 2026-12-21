@@ -9,7 +9,7 @@ import schema from "../schema/MicrosoftTeams.v1.29.schema.json" with { type: "js
 
 const pluginDirectory = fileURLToPath(new URL("../", import.meta.url));
 const appDirectory = resolve(pluginDirectory, "appPackage");
-const skillFolder = "skills/entra-auth-mcp-lab";
+const skillFolder = "skills/forge-world-mcp";
 export const packageFiles = [
   "color.png",
   "manifest.json",
@@ -22,9 +22,9 @@ addFormats(ajv);
 const validateSchema = ajv.compile(schema);
 
 export function versionFromTag(tag) {
-  const prefix = "releases/cowork-plugin/v";
+  const prefix = "releases/clients/v";
   if (!tag.startsWith(prefix) || !versionPattern.test(tag.slice(prefix.length))) {
-    throw new Error("Expected a tag in the form releases/cowork-plugin/vX.Y.Z (no prerelease or leading zeros).");
+    throw new Error("Expected a tag in the form releases/clients/vX.Y.Z (no prerelease or leading zeros).");
   }
   return tag.slice(prefix.length);
 }
@@ -73,15 +73,15 @@ export async function buildPackage({
     || manifest.agentSkills?.length !== 1
     || manifest.agentSkills[0].folder !== `./${skillFolder}`
     || manifest.agentConnectors?.length !== 1) {
-    throw new Error("Expected manifest v1.29, one entra-auth-mcp-lab skill, and one connector.");
+    throw new Error("Expected manifest v1.29, one forge-world-mcp skill, and one connector.");
   }
   const connector = manifest.agentConnectors[0];
   const remote = connector.toolSource?.remoteMcpServer;
-  if (connector.id !== "entra-auth-mcp-lab"
+  if (connector.id !== "forge-world-mcp"
     || remote?.authorization?.type !== "OAuthPluginVault"
     || !remote.authorization.referenceId?.trim()
     || remote.mcpToolDescription !== undefined) {
-    throw new Error("Expected the entra-auth-mcp-lab OAuthPluginVault connector with a referenceId and dynamic tool discovery.");
+    throw new Error("Expected the forge-world-mcp OAuthPluginVault connector with a referenceId and dynamic tool discovery.");
   }
   const endpoint = new URL(remote.mcpServerUrl);
   if (endpoint.protocol !== "https:" || endpoint.pathname !== "/mcp"
@@ -93,9 +93,9 @@ export async function buildPackage({
   }
   const skill = entries[`${skillFolder}/SKILL.md`].toString("utf8");
   const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(skill)?.[1];
-  if (!frontmatter || !/^name: entra-auth-mcp-lab\r?$/m.test(frontmatter)
+  if (!frontmatter || !/^name: forge-world-mcp\r?$/m.test(frontmatter)
     || !/^description: \S.+$/m.test(frontmatter)) {
-    throw new Error("Skill frontmatter must name entra-auth-mcp-lab and include a description.");
+    throw new Error("Skill frontmatter must name forge-world-mcp and include a description.");
   }
   validateIcon(entries["color.png"], 192, "color.png");
   validateIcon(entries["outline.png"], 32, "outline.png");
@@ -115,7 +115,7 @@ export async function buildPackage({
   const kind = configured ? "configured" : "template";
   return {
     manifest,
-    fileName: `entra-auth-mcp-lab-cowork-plugin-${kind}-${manifest.version}.zip`,
+    fileName: `forge-world-mcp-cowork-plugin-${kind}-${manifest.version}.zip`,
     bytes: zipSync(zippedEntries),
   };
 }

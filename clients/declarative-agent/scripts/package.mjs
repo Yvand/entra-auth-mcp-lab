@@ -30,9 +30,9 @@ addFormats(ajv);
 const validators = [appSchema, agentSchema, pluginSchema].map((schema) => ajv.compile(schema));
 
 export function versionFromTag(tag) {
-  const prefix = "releases/declarative-agent/v";
+  const prefix = "releases/clients/v";
   if (!tag.startsWith(prefix) || !versionPattern.test(tag.slice(prefix.length))) {
-    throw new Error("Expected a tag in the form releases/declarative-agent/vX.Y.Z (no prerelease or leading zeros).");
+    throw new Error("Expected a tag in the form releases/clients/vX.Y.Z (no prerelease or leading zeros).");
   }
   return tag.slice(prefix.length);
 }
@@ -107,16 +107,16 @@ export async function buildPackage({
   }
   const agents = manifest.copilotAgents?.declarativeAgents;
   if (manifest.manifestVersion !== "1.30" || agents?.length !== 1
-    || agents[0].id !== "entraAuthMcpLabAgent" || agents[0].file !== "declarativeAgent.json"
+    || agents[0].id !== "forgeWorldMcpAgent" || agents[0].file !== "declarativeAgent.json"
     || manifest.agentConnectors !== undefined || manifest.agentSkills !== undefined
     || agent.version !== "v1.9" || agent.actions?.length !== 1
-    || agent.actions[0].id !== "entraAuthMcpLab" || agent.actions[0].file !== "ai-plugin.json"
+    || agent.actions[0].id !== "forgeWorldMcp" || agent.actions[0].file !== "ai-plugin.json"
     || !agent.instructions?.trim()
     || agent.capabilities !== undefined || agent.agent_skills !== undefined) {
     throw new Error("Expected one declarative agent referencing one MCP action, with no extra capabilities.");
   }
   const runtime = plugin.runtimes?.[0];
-  if (plugin.schema_version !== "v2.4" || plugin.namespace !== "EntraAuthMcpLab"
+  if (plugin.schema_version !== "v2.4" || plugin.namespace !== "ForgeWorldMcp"
     || plugin.functions?.length !== 0 || plugin.runtimes?.length !== 1
     || runtime?.type !== "RemoteMCPServer"
     || runtime.auth?.type !== "OAuthPluginVault" || !runtime.auth.reference_id?.trim()
@@ -153,7 +153,7 @@ export async function buildPackage({
     manifest,
     agent,
     plugin,
-    fileName: `entra-auth-mcp-lab-declarative-agent-${configured ? "configured" : "template"}-${manifest.version}.zip`,
+    fileName: `forge-world-mcp-declarative-agent-${configured ? "configured" : "template"}-${manifest.version}.zip`,
     bytes: zipSync(zippedEntries),
   };
 }

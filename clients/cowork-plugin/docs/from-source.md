@@ -1,6 +1,6 @@
 # Build the plugin from source (alternative)
 
-[Recommended release-download setup](../README.md) | [Release maintenance](releases.md)
+[Recommended release-download setup](../README.md) | [Shared release guide](../../docs/releases.md)
 
 **Goal:** validate or customize the repository template using its npm packager. Most visitors should [download the release ZIP](../README.md) instead.
 
@@ -42,7 +42,7 @@ Edit **`appPackage/manifest.json`** using the shared [manifest checklist](manife
 npm run package -- --configured
 ```
 
-This creates `build/entra-auth-mcp-lab-cowork-plugin-configured-<manifest-version>.zip`. To change only the packaged version, without rewriting the source manifest:
+This creates `build/forge-world-mcp-cowork-plugin-configured-<manifest-version>.zip`. To change only the packaged version, without rewriting the source manifest:
 
 ```bash
 npm run package -- --configured --version 1.0.1
@@ -64,7 +64,7 @@ Follow [Install and test](install-and-test.md) with the configured archive's pat
 
 ```bash
 npm run package
-npm run package -- --tag releases/cowork-plugin/v1.2.3
+npm run package -- --tag releases/clients/v1.2.3
 ```
 
-These produce `build/entra-auth-mcp-lab-cowork-plugin-template-<version>.zip`. For GitHub publication, follow the separate [maintainer release guide](releases.md).
+These produce `build/forge-world-mcp-cowork-plugin-template-<version>.zip`. For GitHub publication, follow the [shared release guide](../../docs/releases.md).

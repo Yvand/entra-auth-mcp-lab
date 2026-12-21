@@ -17,10 +17,10 @@ extension microsoftGraphV1
 
 param environmentName string
 
-@description('Optional exact API app display name. Empty uses Entra Auth MCP Lab - API - <environment>.')
+@description('Optional exact API app display name. Empty uses Forge World MCP - API - <environment>.')
 param apiDisplayName string = ''
 
-@description('Optional exact shared Copilot Web-client display name. Empty uses Entra Auth MCP Lab - Copilot Client - <environment>.')
+@description('Optional exact shared Copilot Web-client display name. Empty uses Forge World MCP - Copilot Client - <environment>.')
 param clientDisplayName string = ''
 
 @description('Web redirect URI for the Copilot authorization code flow. The default is the Microsoft Teams OAuth callback.')
@@ -41,19 +41,38 @@ param authorizeAzureCliClient bool = true
 @description('App ID of the well-known Microsoft Azure CLI first-party application. Only used when authorizeAzureCliClient is true.')
 param azureCliAppId string = '04b07795-8ddb-461a-bbee-02f9e1bf7b46'
 
-var effectiveApiDisplayName = empty(apiDisplayName) ? 'Entra Auth MCP Lab - API - ${environmentName}' : apiDisplayName
-var effectiveClientDisplayName = empty(clientDisplayName) ? 'Entra Auth MCP Lab - Copilot Client - ${environmentName}' : clientDisplayName
+var effectiveApiDisplayName = empty(apiDisplayName) ? 'Forge World MCP - API - ${environmentName}' : apiDisplayName
+var effectiveClientDisplayName = empty(clientDisplayName) ? 'Forge World MCP - Copilot Client - ${environmentName}' : clientDisplayName
 var scopeId = guid(subscription().id, effectiveApiDisplayName, scopeName)
+var appRoles = [
+  {
+    allowedMemberTypes: ['User']
+    description: 'Operate the Forge World mining simulator.'
+    displayName: 'Tech-Adept'
+    id: 'd20ea0ba-1fe5-4e31-bd8a-11b3c23c1505'
+    isEnabled: true
+    value: 'Tech-Adept'
+  }
+  {
+    allowedMemberTypes: ['User']
+    description: 'Operate the mining simulator and issue Magos commands.'
+    displayName: 'Magos'
+    id: '23b69ed1-ffd6-4f4b-85ea-3de7928b823b'
+    isEnabled: true
+    value: 'Magos'
+  }
+]
 var ownershipSuffix = uniqueString(subscription().id, environmentName)
-var ownershipTag = 'azd-entra-auth-mcp-lab-${ownershipSuffix}'
-var apiUniqueName = 'entra-auth-mcp-lab-api-${ownershipSuffix}'
-var clientUniqueName = 'entra-auth-mcp-lab-copilot-client-${ownershipSuffix}'
+var ownershipTag = 'azd-forge-world-mcp-${ownershipSuffix}'
+var apiUniqueName = 'forge-world-mcp-api-${ownershipSuffix}'
+var clientUniqueName = 'forge-world-mcp-copilot-client-${ownershipSuffix}'
 
 resource apiApp 'Microsoft.Graph/applications@v1.0' = {
   uniqueName: apiUniqueName
   tags: [ownershipTag]
   displayName: effectiveApiDisplayName
   signInAudience: 'AzureADMyOrg'
+  appRoles: appRoles
   identifierUris: empty(apiIdentifierUri) ? [] : [apiIdentifierUri]
   api: {
     requestedAccessTokenVersion: 2
@@ -63,10 +82,10 @@ resource apiApp 'Microsoft.Graph/applications@v1.0' = {
         value: scopeName
         type: 'User'
         isEnabled: true
-        adminConsentDisplayName: 'Invoke Entra Auth MCP Lab tools'
-        adminConsentDescription: 'Allows the app to invoke Entra Auth MCP Lab tools on behalf of the signed-in user.'
-        userConsentDisplayName: 'Invoke Entra Auth MCP Lab tools'
-        userConsentDescription: 'Allows the app to invoke Entra Auth MCP Lab tools on your behalf.'
+        adminConsentDisplayName: 'Invoke Forge World MCP tools'
+        adminConsentDescription: 'Allows the app to invoke Forge World MCP tools on behalf of the signed-in user.'
+        userConsentDisplayName: 'Invoke Forge World MCP tools'
+        userConsentDescription: 'Allows the app to invoke Forge World MCP tools on your behalf.'
       }
     ]
   }
@@ -85,10 +104,6 @@ resource clientApp 'Microsoft.Graph/applications@v1.0' = {
   displayName: effectiveClientDisplayName
   signInAudience: 'AzureADMyOrg'
   isFallbackPublicClient: false
-  // Clear the former desktop platform when updating an existing registration.
-  publicClient: {
-    redirectUris: []
-  }
   web: {
     redirectUris: [redirectUri]
   }
@@ -121,14 +136,14 @@ resource clientServicePrincipal 'Microsoft.Graph/servicePrincipals@v1.0' = {
 // it can be added directly to the array below with no such dependency concern.
 //
 // This second resource is also where the default Application ID URI gets set: `apiApp`
-// can't reference its own `appId` to build `api://<appId>` at creation time, so (matching
-// the scripts in docs/entra-app-registration-scripts.md, which default to `api://<api-app-id>`) the
+// can't reference its own `appId` to build `api://<appId>` at creation time, so the
 // default is computed here instead, once `apiApp.appId` is known.
 resource apiAppAuthorizeClient 'Microsoft.Graph/applications@v1.0' = {
   uniqueName: apiUniqueName
   tags: [ownershipTag]
   displayName: effectiveApiDisplayName
   signInAudience: 'AzureADMyOrg'
+  appRoles: appRoles
   identifierUris: [empty(apiIdentifierUri) ? 'api://${apiApp.appId}' : apiIdentifierUri]
   api: {
     requestedAccessTokenVersion: 2
@@ -138,10 +153,10 @@ resource apiAppAuthorizeClient 'Microsoft.Graph/applications@v1.0' = {
         value: scopeName
         type: 'User'
         isEnabled: true
-        adminConsentDisplayName: 'Invoke Entra Auth MCP Lab tools'
-        adminConsentDescription: 'Allows the app to invoke Entra Auth MCP Lab tools on behalf of the signed-in user.'
-        userConsentDisplayName: 'Invoke Entra Auth MCP Lab tools'
-        userConsentDescription: 'Allows the app to invoke Entra Auth MCP Lab tools on your behalf.'
+        adminConsentDisplayName: 'Invoke Forge World MCP tools'
+        adminConsentDescription: 'Allows the app to invoke Forge World MCP tools on behalf of the signed-in user.'
+        userConsentDisplayName: 'Invoke Forge World MCP tools'
+        userConsentDescription: 'Allows the app to invoke Forge World MCP tools on your behalf.'
       }
     ]
     preAuthorizedApplications: concat(

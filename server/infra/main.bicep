@@ -21,10 +21,10 @@ param mcpRequiredScope string = 'mcp.invoke'
 @description('Create and configure the API and shared Copilot Web-client Entra app registrations during provisioning (default). Requires permission to create registrations and grant tenant-wide admin consent. Create the client secret and developer-portal OAuth registration manually. Set false to use existing registrations.')
 param createEntraAppRegistrations bool = true
 
-@description('Optional exact API app display name. Empty uses Entra Auth MCP Lab - API - <environment>. Only used when createEntraAppRegistrations is true.')
+@description('Optional exact API app display name. Empty uses Forge World MCP - API - <environment>. Only used when createEntraAppRegistrations is true.')
 param entraApiDisplayName string = ''
 
-@description('Optional exact shared Copilot Web-client display name. Empty uses Entra Auth MCP Lab - Copilot Client - <environment>. Only used when createEntraAppRegistrations is true.')
+@description('Optional exact shared Copilot Web-client display name. Empty uses Forge World MCP - Copilot Client - <environment>. Only used when createEntraAppRegistrations is true.')
 param entraClientDisplayName string = ''
 
 @description('Web redirect URI for the Copilot authorization code flow. Defaults to the Microsoft Teams OAuth callback. Only used when createEntraAppRegistrations is true.')
@@ -82,8 +82,7 @@ var abbrs = {
   managedIdentity: 'id'
 }
 
-var projectName = 'entra-auth-mcp-lab'
-var containerAppProjectName = 'entra-auth-mcp'
+var projectName = 'forge-world-mcp'
 var resourceToken = toLower(uniqueString(subscription().id, environmentName, location))
 var tags = {
   'azd-env-name': environmentName
@@ -92,7 +91,7 @@ var tags = {
 
 var serviceName = 'mcp'
 var resourceGroupName = '${abbrs.resourceGroup}-${projectName}-${environmentName}'
-var containerAppName = '${abbrs.containerApp}-${containerAppProjectName}-${resourceToken}'
+var containerAppName = '${abbrs.containerApp}-${projectName}-${resourceToken}'
 
 resource rg 'Microsoft.Resources/resourceGroups@2021-04-01' = {
   name: resourceGroupName

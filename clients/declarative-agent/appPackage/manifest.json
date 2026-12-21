@@ -5,17 +5,17 @@
   "id": "${{TEAMS_APP_ID}}",
   "developer": {
     "name": "Yvand",
-    "websiteUrl": "https://github.com/Yvand/entra-auth-mcp-lab",
-    "privacyUrl": "https://github.com/Yvand/entra-auth-mcp-lab",
-    "termsOfUseUrl": "https://github.com/Yvand/entra-auth-mcp-lab"
+    "websiteUrl": "https://github.com/Yvand/forge-world-mcp",
+    "privacyUrl": "https://github.com/Yvand/forge-world-mcp",
+    "termsOfUseUrl": "https://github.com/Yvand/forge-world-mcp"
   },
   "name": {
-    "short": "Entra Auth MCP Lab - Chat${{APP_NAME_SUFFIX}}",
-    "full": "Entra Auth MCP Lab - Chat${{APP_NAME_SUFFIX}}"
+    "short": "Forge World - Chat${{APP_NAME_SUFFIX}}",
+    "full": "Forge World - Chat${{APP_NAME_SUFFIX}}"
   },
   "description": {
-    "short": "Test delegated MCP authentication with identity and echo tools.",
-    "full": "Entra Auth MCP Lab for Microsoft 365 Copilot Chat: a learning demo declarative agent that calls whoami and echo on an Entra-protected remote MCP server."
+    "short": "Run a fictional asteroid mine with Entra-protected MCP tools.",
+    "full": "Forge World - Chat connects to the Forge World Sacred Cogitator. Check your Entra identity or operate a fictional asteroid mine using your assigned role."
   },
   "icons": {
     "color": "color.png",
@@ -25,7 +25,7 @@
   "copilotAgents": {
     "declarativeAgents": [
       {
-        "id": "entraAuthMcpLabAgent",
+        "id": "forgeWorldMcpAgent",
         "file": "declarativeAgent.json"
       }
     ]

@@ -6,7 +6,7 @@ This is reference material for an already configured server. New users should st
 
 ## Project and deployment names
 
-The public name is **Entra Auth MCP Lab**; the repository, azd project, MCP server identity, and server npm package use **`entra-auth-mcp-lab`**. These conventions apply to fresh deployments, not migration of previously created objects.
+The project is **Forge World MCP**; the repository, azd project, and server npm package use **`forge-world-mcp`**. MCP clients see **Forge World Sacred Cogitator** when they initialize.
 
 `<environment>` is your azd environment (the guides use `dev`). `<token>` is the existing 13-character hash of subscription, environment, and location; `<owner>` is the subscription/environment hash used for Graph identity and ownership. Hashes distinguish deployments but do not replace application-ID and ownership checks.
 
@@ -16,26 +16,26 @@ The public name is **Entra Auth MCP Lab**; the repository, azd project, MCP serv
 
 | Asset or object | Default name |
 | --- | --- |
-| Azure resource group | `rg-entra-auth-mcp-lab-<environment>` |
-| Container App | `ca-entra-auth-mcp-<token>` |
-| Container Apps environment | `cae-entra-auth-mcp-lab-<token>` |
-| Container Apps platform-managed infrastructure group (when created) | `ME_cae-entra-auth-mcp-lab-<token>` |
-| Container Registry | `crentraauthmcplab<token>` |
-| Log Analytics workspace | `log-entra-auth-mcp-lab-<token>` |
-| User-assigned managed identity | `id-entra-auth-mcp-lab-<token>` |
+| Azure resource group | `rg-forge-world-mcp-<environment>` |
+| Container App | `ca-forge-world-mcp-<token>` |
+| Container Apps environment | `cae-forge-world-mcp-<token>` |
+| Container Apps platform-managed infrastructure group (when created) | `ME_cae-forge-world-mcp-<token>` |
+| Container Registry | `crforgeworldmcp<token>` |
+| Log Analytics workspace | `log-forge-world-mcp-<token>` |
+| User-assigned managed identity | `id-forge-world-mcp-<token>` |
 
 #### Entra API registration
 
 | Asset or object | Default name |
 | --- | --- |
-| Entra API application and enterprise application | `Entra Auth MCP Lab - API - <environment>` |
-| Graph API `uniqueName` | `entra-auth-mcp-lab-api-<owner>` |
+| Entra API application and enterprise application | `Forge World MCP - API - <environment>` |
+| Graph API `uniqueName` | `forge-world-mcp-api-<owner>` |
 
 #### Local runtime
 
 | Asset or object | Default name |
 | --- | --- |
-| Local Docker image / container | `entra-auth-mcp-lab:local` / `entra-auth-mcp-lab-local` |
+| Local Docker image / container | `forge-world-mcp:local` / `forge-world-mcp-local` |
 
 ### Clients
 
@@ -43,43 +43,43 @@ The public name is **Entra Auth MCP Lab**; the repository, azd project, MCP serv
 
 | Asset or object | Default name |
 | --- | --- |
-| Shared Entra Copilot application and enterprise application | `Entra Auth MCP Lab - Copilot Client - <environment>` |
-| Graph client `uniqueName` | `entra-auth-mcp-lab-copilot-client-<owner>` |
-| Suggested shared-client secret description | `entra-auth-mcp-lab-copilot-<environment>` |
+| Shared Entra Copilot application and enterprise application | `Forge World MCP - Copilot Client - <environment>` |
+| Graph client `uniqueName` | `forge-world-mcp-copilot-client-<owner>` |
+| Suggested shared-client secret description | `forge-world-mcp-copilot-<environment>` |
 
 #### Microsoft 365 apps and configuration
 
 | Asset or object | Default name |
 | --- | --- |
-| Cowork short / full app name | `Entra Auth MCP Lab - Cowork` / `Entra Auth MCP Lab - Cowork` |
-| Chat short / full app name | `Entra Auth MCP Lab - Chat` / `Entra Auth MCP Lab - Chat` |
-| Cowork connector ID / display name | `entra-auth-mcp-lab` / `Entra Auth MCP Lab - Server` |
-| Cowork skill folder / name | `skills/entra-auth-mcp-lab` / `entra-auth-mcp-lab` |
-| Declarative agent ID | `entraAuthMcpLabAgent` |
-| Declarative action ID / plugin namespace | `entraAuthMcpLab` / `EntraAuthMcpLab` |
-| Plugin human-readable name | `Entra Auth MCP Lab` |
-| Suggested manual Cowork / Chat auth-config names | `entra-auth-mcp-lab-cowork-oauth-<environment>` / `entra-auth-mcp-lab-chat-oauth-<environment>` |
+| Cowork short / full app name | `Forge World - Cowork` / `Forge World - Cowork` |
+| Chat short / full app name | `Forge World - Chat` / `Forge World - Chat` |
+| Cowork connector ID / display name | `forge-world-mcp` / `Forge World Sacred Cogitator` |
+| Cowork skill folder / name | `skills/forge-world-mcp` / `forge-world-mcp` |
+| Declarative agent ID | `forgeWorldMcpAgent` |
+| Declarative action ID / plugin namespace | `forgeWorldMcp` / `ForgeWorldMcp` |
+| Chat plugin human-readable name | `Forge World - Chat` |
+| Suggested manual Cowork / Chat auth-config names | `forge-world-mcp-cowork-oauth-<environment>` / `forge-world-mcp-chat-oauth-<environment>` |
 
 #### Local packages and archives
 
 | Asset or object | Default name |
 | --- | --- |
-| Client npm packages | `entra-auth-mcp-lab-cowork-plugin` / `entra-auth-mcp-lab-declarative-agent` |
-| Client archives | `entra-auth-mcp-lab-<cowork-plugin or declarative-agent>-<template or configured>-<version>.zip` |
+| Client npm packages | `forge-world-mcp-cowork-plugin` / `forge-world-mcp-declarative-agent` |
+| Client archives | `forge-world-mcp-<cowork-plugin or declarative-agent>-<template or configured>-<version>.zip` |
 
 ### Shared naming conventions
 
-Both Entra registrations use the Graph ownership tag `azd-entra-auth-mcp-lab-<owner>`.
+Both Entra registrations use the Graph ownership tag `azd-forge-world-mcp-<owner>`.
 
-Azure resources also carry `project: entra-auth-mcp-lab` alongside `azd-env-name`; the Container App retains `azd-service-name: mcp`. ARM module deployment names include the project slug. The `mcp` service/container role, generated output keys, `mcp.invoke` scope, and `api://<api-app-id>` URI convention are unchanged.
+Azure resources also carry `project: forge-world-mcp` alongside `azd-env-name`; the Container App retains `azd-service-name: mcp`. ARM module deployment names include the project slug. The `mcp` service/container role, generated output keys, `mcp.invoke` scope, and `api://<api-app-id>` URI convention are unchanged.
 
-The Container App uses `entra-auth-mcp` rather than the full project slug: `ca-entra-auth-mcp-<token>` is 31 characters, while `ca-entra-auth-mcp-lab-<token>` would exceed its 32-character limit at 35. The type prefix and full 13-character uniqueness hash are retained. Other project-prefixed Azure resources use the full slug; ACR names omit hyphens because only alphanumerics are allowed.
+The Container App name uses the full slug and fits the 32-character limit with the 13-character hash. ACR names omit hyphens because only alphanumerics are allowed.
 
-Microsoft 365 short names fit the 30-character limit: Cowork's name is 27 characters and Chat's is 25 before its suffix. ATK app creation, the short/full Chat app name, and the Chat agent use the same name with `APP_NAME_SUFFIX` appended (normally `-dev`, at most 5 characters including punctuation). Longer suffixes are rejected, not truncated. The plugin human-readable name uses the full 18-character brand, within the 20-character host guidance.
+Microsoft 365 short names fit the 30-character limit. ATK app creation, the short/full Chat app name, and the Chat agent use the same name with `APP_NAME_SUFFIX` appended (normally `-dev`, at most 12 characters including punctuation). Longer suffixes are rejected, not truncated.
 
 Applications and their service principals (shown under **Enterprise applications**) share the same effective display name. Empty/unset display-name overrides select the environment-aware defaults; explicit nonempty overrides are used exactly, without appending a suffix. Graph upsert keys and ownership tags do not depend on these display-name overrides. Continue identifying objects by their generated IDs, not names alone.
 
-Auth configs and credential descriptions above are manual naming suggestions, not additional deployed registrations. Both clients share one Entra Web client but keep distinct Microsoft 365 app GUIDs and OAuth auth configs. A credential description is not its secret value; never commit or package credentials. The new Graph namespace does not adopt or clean up objects from earlier project namespaces.
+Auth configs and credential descriptions above are manual naming suggestions, not additional deployed registrations. Both clients share one Entra Web client but keep distinct Microsoft 365 app GUIDs and OAuth auth configs. Never commit or package credentials.
 
 ## Azure deployment reference
 
@@ -87,7 +87,7 @@ The [azd service definition](../azure.yaml) uses ACR remote builds (`docker.remo
 
 | Resource | Configuration |
 | --- | --- |
-| Resource group | `rg-entra-auth-mcp-lab-<environment>` |
+| Resource group | `rg-forge-world-mcp-<environment>` |
 | Container App | External HTTPS ingress; 0.5 vCPU/1 GiB; min 0/max 3 replicas |
 | Container Apps environment | Consumption hosting; Azure Monitor routes console, system, and HTTP logs to Log Analytics |
 | Container Registry | Basic; admin credentials disabled |
@@ -130,9 +130,7 @@ The **Container Apps environment → Monitoring → Diagnostic settings** page s
 
 Allow several minutes for ingestion and the HTTP table's first appearance. Only requests after logging is enabled are available; earlier HTTP requests cannot be recovered. Native HTTP logs can show ingress outcomes before Express handles a request, but do not assume every rejected connection or IP restriction denial produces a row. Container health probes are not necessarily public ingress traffic; send an external request when checking access logs.
 
-**Existing deployments:** `azd provision` changes the environment from direct Log Analytics logging to Azure Monitor routing and adds the diagnostic setting. New console/system records use `ContainerAppConsoleLogs` and `ContainerAppSystemLogs`; their fields include `ContainerAppName` and `Log` rather than `ContainerAppName_s` and `Log_s`. Old history remains in `ContainerAppConsoleLogs_CL` and `ContainerAppSystemLogs_CL` until retention expiry. Query those old tables separately, and update saved queries/alerts for the new tables. Allow for a logging gap while the routing changes.
-
-See [Azure logging verification](testing.md#azure-http-access-logging) for upgrade and reprovisioning checks. Microsoft documents the [HTTP log fields](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring#http-logs) and [logging destinations](https://learn.microsoft.com/en-us/azure/container-apps/log-options).
+See [Azure logging verification](testing.md#azure-http-access-logging) for live checks and [Microsoft's HTTP log fields](https://learn.microsoft.com/en-us/azure/container-apps/log-monitoring#http-logs) for the schema.
 
 ### Optional Copilot ingress allowlist
 
@@ -153,8 +151,8 @@ Optional overrides are set with `azd env set <name> <value>` before provisioning
 | Setting | Default/purpose |
 | --- | --- |
 | `MCP_REQUIRED_SCOPE` | `mcp.invoke`; short scope exposed and enforced by the API |
-| `ENTRA_API_DISPLAY_NAME` | `Entra Auth MCP Lab - API - <environment>` |
-| `ENTRA_CLIENT_DISPLAY_NAME` | `Entra Auth MCP Lab - Copilot Client - <environment>`; custom display names remain supported |
+| `ENTRA_API_DISPLAY_NAME` | `Forge World MCP - API - <environment>` |
+| `ENTRA_CLIENT_DISPLAY_NAME` | `Forge World MCP - Copilot Client - <environment>`; custom display names remain supported |
 | `ENTRA_CLIENT_REDIRECT_URI` | `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect`; the shared Copilot Web callback, not a localhost/API URL |
 | `ENTRA_AUTHORIZE_AZURE_CLI_CLIENT` | `true`; set `false` to disable Azure CLI preauthorization |
 | `ENTRA_AZURE_CLI_APP_ID` | `04b07795-8ddb-461a-bbee-02f9e1bf7b46`; Azure CLI's well-known app ID |
@@ -275,7 +273,7 @@ Inspect console output in the Container App's **Log stream**, and historical con
 
 ### Local teardown
 
-Stop a foreground Node.js/watch process with **Ctrl+C**. For the named container from the local guide, run `docker stop entra-auth-mcp-lab-local`; its `--rm` option removes the container. Optionally remove the exact image with `docker image rm entra-auth-mcp-lab:local`.
+Stop a foreground Node.js/watch process with **Ctrl+C**. For the named container from the local guide, run `docker stop forge-world-mcp-local`; its `--rm` option removes the container. Optionally remove the exact image with `docker image rm forge-world-mcp:local`.
 
 Stopping the server does not delete registrations. Retain them if reused, or follow [independent registration cleanup](#independently-managed-registrations). Remove only the local `.env` file when you no longer need that configuration; do not assume removal revokes tokens or deletes Entra objects.
 
@@ -321,7 +319,7 @@ The Graph Bicep extension does not delete registrations on Azure teardown. This 
 
 Provisioning persists the effective creation mode, so the default `true` path satisfies this gate without a separate `azd env set`. An unset flag before a successful provision still causes the hooks to skip cleanup.
 
-Azure CLI and sufficient Entra privileges are required. Hook warnings do **not** fail `azd down`; read the final API/client summary. Successful Azure deletion does not prove every Entra object was purged. Older untagged registrations are intentionally not cleaned up.
+Azure CLI and sufficient Entra privileges are required. Hook warnings do **not** fail `azd down`; read the final API/client summary. Successful Azure deletion does not prove every Entra object was purged.
 
 If purge fails after soft deletion, the hooks can find owned objects in **Deleted items** on a subsequent `azd down` invocation, provided the required IDs and ownership tag are still available. You can also resolve failures manually using the exact IDs and the [steps below](#independently-managed-registrations). Keep recovery information before teardown, because deployment outputs may be removed. Never remove ownership checks or change creation flags to force deletion of unrelated objects.
 

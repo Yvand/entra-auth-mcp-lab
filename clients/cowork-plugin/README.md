@@ -2,11 +2,11 @@
 
 [Repository overview](../../README.md) | [MCP server](../../server/README.md)
 
-**Goal:** download a template, connect it to your Entra-protected MCP server, and install it in **Microsoft 365 Copilot Cowork**. Its single skill calls both `whoami` and `echo`. This is not a Copilot Chat declarative agent or a GitHub Copilot CLI plugin.
+**Goal:** download the template and install **Forge World - Cowork** in Microsoft 365 Copilot Cowork. Its skill uses the server for diagnostics and [role-gated mining](../../server/README.md#tools-and-access).
 
-The installed app's short name is **Entra Auth MCP Lab - Cowork**, with full name **Entra Auth MCP Lab - Cowork**. These follow the shared [project naming conventions](../../server/docs/operations.md#project-and-deployment-names).
+The installed app's short name is **Forge World - Cowork**, with full name **Forge World - Cowork**. These follow the shared [project naming conventions](../../server/docs/operations.md#project-and-deployment-names).
 
-![Entra Auth MCP Lab Cowork logo: linked teal identity tiles and their white outline variant.](docs/images/branding-preview.png)
+![Amber Forge World Cowork cog and its white outline variant.](docs/images/branding-preview.png)
 
 Color icon (left) and enlarged outline artwork (right).
 
@@ -25,7 +25,7 @@ Color icon (left) and enlarged outline artwork (right).
 
 **Goal:** start with the packaged plugin rather than building from source.
 
-Open **[GitHub Releases](https://github.com/Yvand/entra-auth-mcp-lab/releases)**, select a Cowork plugin release, and download **`entra-auth-mcp-lab-cowork-plugin-template-<version>.zip`** from its assets. Do not download the automatically generated "Source code" archives.
+Open **[GitHub Releases](https://github.com/Yvand/forge-world-mcp/releases)** and download **`forge-world-mcp-cowork-plugin-template-<version>.zip`** from the release assets. Do not select **Source code (zip)**.
 
 The commands below use `1.2.3` as an example; substitute your downloaded version.
 
@@ -39,7 +39,7 @@ Record the **HTTPS MCP endpoint**, **tenant ID**, **full requested scope**, and 
 
 **Goal:** allow Microsoft 365 to sign users into your API and store credentials outside the package.
 
-Follow **[Set up the Cowork OAuth client](docs/oauth-setup.md)**. Reuse the generated **shared Web client** (named `Entra Auth MCP Lab - Copilot Client - <environment>` by default), create/reuse its secret manually, and create Cowork's auth config in the **Teams developer portal**. Bicep has already configured its callback and API permission/consent; do not create a second Entra app. This also works without installing the declarative agent.
+Follow **[Set up the Cowork OAuth client](docs/oauth-setup.md)**. Reuse the generated **shared Web client** (named `Forge World MCP - Copilot Client - <environment>` by default), create/reuse its secret manually, and create Cowork's auth config in the **Teams developer portal**. Bicep has already configured its callback and API permission/consent; do not create a second Entra app. This also works without installing the declarative agent.
 
 Return here with the resulting **OAuth client registration ID** (auth config ID). This is not the API ID or `ENTRA_COPILOT_CLIENT_APP_ID`: only the portal's auth config ID goes in the manifest.
 
@@ -50,14 +50,14 @@ Return here with the resulting **OAuth client registration ID** (auth config ID)
 From the folder containing the downloaded ZIP, extract it. Bash:
 
 ```bash
-unzip entra-auth-mcp-lab-cowork-plugin-template-1.2.3.zip -d configured-plugin
+unzip forge-world-mcp-cowork-plugin-template-1.2.3.zip -d configured-plugin
 cd configured-plugin
 ```
 
 PowerShell:
 
 ```powershell
-Expand-Archive ./entra-auth-mcp-lab-cowork-plugin-template-1.2.3.zip ./configured-plugin
+Expand-Archive ./forge-world-mcp-cowork-plugin-template-1.2.3.zip ./configured-plugin
 Set-Location ./configured-plugin
 ```
 
@@ -70,13 +70,13 @@ Open **`manifest.json`** in a text editor. Apply the **[manifest field checklist
 Stay in `configured-plugin/`. Use a **new destination ZIP** to avoid retaining old entries. Bash:
 
 ```bash
-zip ../entra-auth-mcp-lab-cowork-plugin-configured-1.2.3.zip manifest.json color.png outline.png skills/entra-auth-mcp-lab/SKILL.md
+zip ../forge-world-mcp-cowork-plugin-configured-1.2.3.zip manifest.json color.png outline.png skills/forge-world-mcp/SKILL.md
 ```
 
 PowerShell:
 
 ```powershell
-Compress-Archive -Path manifest.json,color.png,outline.png,skills -DestinationPath ../entra-auth-mcp-lab-cowork-plugin-configured-1.2.3.zip
+Compress-Archive -Path manifest.json,color.png,outline.png,skills -DestinationPath ../forge-world-mcp-cowork-plugin-configured-1.2.3.zip
 ```
 
 Open the resulting ZIP and check the [required layout](docs/manifest-configuration.md#3-check-the-package-layout): `manifest.json`, both icons, and the skill path, without an enclosing `configured-plugin/` folder. Standard ZIP tools do not validate schema or placeholders; review the field checklist before uploading.
@@ -88,7 +88,7 @@ Open the resulting ZIP and check the [required layout](docs/manifest-configurati
 Follow **[Install and test](docs/install-and-test.md)** with your configured ZIP. It covers tenant upload/personal installation, enabling the plugin, sign-in, and this test prompt:
 
 ```text
-Run the Entra Auth MCP Lab and echo "hello from my plugin".
+Test the Forge World connection and echo "hello from my plugin".
 ```
 
 Success means both tools ran, the identity is the consenting account, and the echo contains your message. Upload success alone is not an authenticated end-to-end check.
@@ -101,4 +101,4 @@ Success means both tools ran, the identity is the consenting account, and the ec
 | Prepare a Web client without automatic Azure registration | [Manual Web-client setup](docs/manual-web-client.md) |
 | Test a local server with Cowork | [HTTPS tunnel requirements](docs/oauth-setup.md#server-connection-values) |
 | Diagnose installation or sign-in | [Troubleshooting](docs/install-and-test.md#troubleshooting) |
-| Publish a new template release | [Maintainer release guide](docs/releases.md) |
+| Publish both client templates | [Shared release guide](../docs/releases.md) |
