@@ -45,7 +45,7 @@ Test the Forge World connection and echo "hello from my agent".
 
 Complete sign-in/consent when prompted. Confirm `whoami` and `echo` both ran, the identity is your consenting account, and the echo is `<subject>: hello from my agent`.
 
-With [Tech-Adept or Magos assigned](../../../server/docs/entra-app-registrations.md#assign-mining-roles), try the **Inspect the asteroid mine** prompt. If `whoami` doesn't show the assigned role, reconnect to refresh the access token.
+With [Tech-Adept or Magos assigned](../../../server/docs/entra-app-registrations.md#assign-mining-roles), try the **Survey the asteroid mine** prompt. If `whoami` doesn't show the assigned role, reconnect to refresh the access token.
 
 Without a supplied message, the instructions use `Hello from Microsoft 365 Copilot`. Messages must contain 1-4000 characters; empty or over-length messages should be reported, not truncated.
 

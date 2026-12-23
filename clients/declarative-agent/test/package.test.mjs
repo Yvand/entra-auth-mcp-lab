@@ -70,6 +70,9 @@ test("template links app to agent to authenticated dynamic MCP action", async ()
   assert.deepEqual(plugin.functions, []);
   assert.deepEqual(plugin.runtimes[0].run_for_functions, ["*"]);
   assert.match(agent.instructions, /call whoami with \{\}, then echo/);
+  assert.match(agent.instructions, /showing \[\] for an empty roles array/);
+  assert.match(agent.instructions, /show issuedAt as returned, or say not present when it is absent/);
+  assert.match(agent.conversation_starters.find((starter) => starter.title === "Consult the cogitator").text, /issuedAt, scopes, and roles/);
   assert.match(agent.instructions, /Hello from Microsoft 365 Copilot/);
   assert.match(agent.instructions, /1-4000/);
   assert.doesNotMatch(Object.values(entries).map(strFromU8).join(""), /\$\{\{/);
