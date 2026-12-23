@@ -58,7 +58,9 @@ test("ZIP has only root manifest, icons, and one skill calling both tools", asyn
   const connector = manifest.agentConnectors[0];
   assert.ok(skill.includes(`**${connector.displayName}** connector (\`${connector.id}\`)`));
   assert.match(skill, /call `whoami` with `\{\}`, then `echo` with/);
-  assert.match(skill, /Hello from Microsoft 365 Copilot/);
+  assert.match(skill, /Praise the Omnissiah!/);
+  assert.match(skill, /showing `\[\]` for\s+an empty roles array/);
+  assert.match(skill, /convert `issuedAt` from Unix seconds to a human-readable\s+UTC date and time, or say not present when it is absent/);
   assert.match(skill, /1-4000 characters/);
 });
 
