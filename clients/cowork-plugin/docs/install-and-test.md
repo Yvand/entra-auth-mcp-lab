@@ -16,7 +16,7 @@ See Microsoft's [Cowork plugin guide](https://learn.microsoft.com/en-us/copilot/
 
 **Goal:** make your plugin available in the intended tenant.
 
-For administrator upload, open **Microsoft 365 admin center > Manage apps > Upload custom app**, then the ellipsis (**...**) > **Add agent** and select your configured ZIP. Follow the [current tenant-upload instructions](https://learn.microsoft.com/en-us/copilot/cowork/cowork-plugin-development#step-8-publish-to-your-tenant) if the UI changes.
+For administrator upload, open **Microsoft 365 admin center > Agents > Tools > Upload** and select your configured ZIP. See Microsoft's [Cowork plugin guide](https://learn.microsoft.com/en-us/copilot/cowork/cowork-plugin-development) if the UI changes.
 
 After approval/availability, find **Forge World - Cowork** under **Cowork > Sources & Skills > Plugins > Discover** (or your chosen display name).
 
