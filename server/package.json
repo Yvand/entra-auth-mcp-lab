@@ -1,15 +1,15 @@
 {
-  "name": "entra-auth-mcp-lab",
+  "name": "forge-world-mcp",
   "version": "1.0.0",
   "private": true,
-  "description": "Entra Auth MCP Lab: a Streamable HTTP MCP server secured with Microsoft Entra ID OAuth access tokens",
+  "description": "Forge World MCP: a Streamable HTTP MCP server secured with Microsoft Entra ID OAuth access tokens",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
     "author": {
     "name": "Yvand",
-    "url": "https://github.com/Yvand/entra-auth-mcp-lab"
+    "url": "https://github.com/Yvand/forge-world-mcp"
   },
   "main": "dist/index.js",
   "scripts": {

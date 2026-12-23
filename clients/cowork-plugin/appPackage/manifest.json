@@ -1,35 +1,35 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.29/MicrosoftTeams.schema.json",
-  "manifestVersion": "1.29",
-  "version": "1.1.0",
-  "id": "62c65ced-35ae-47c3-af55-1753d48a701b",
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "1.0.0",
+  "id": "6fd984ef-8c6e-4b94-81c1-1ce7eb4c0d6e",
   "developer": {
     "name": "Yvand",
-    "websiteUrl": "https://github.com/Yvand/entra-auth-mcp-lab",
-    "privacyUrl": "https://github.com/Yvand/entra-auth-mcp-lab",
-    "termsOfUseUrl": "https://github.com/Yvand/entra-auth-mcp-lab"
+    "websiteUrl": "https://github.com/Yvand/forge-world-mcp",
+    "privacyUrl": "https://github.com/Yvand/forge-world-mcp",
+    "termsOfUseUrl": "https://github.com/Yvand/forge-world-mcp"
   },
   "name": {
-    "short": "Entra Auth MCP Lab - Cowork",
-    "full": "Entra Auth MCP Lab - Cowork"
+    "short": "Forge World - Cowork",
+    "full": "Forge World - Cowork"
   },
   "description": {
-    "short": "Test delegated MCP authentication with identity and echo tools.",
-    "full": "Entra Auth MCP Lab for Copilot Cowork: a learning demo with one skill that calls whoami and echo on an Entra-protected remote MCP server."
+    "short": "Consult the cogitator and operate a fictional asteroid mine.",
+    "full": "Forge World - Cowork consults the Sacred Cogitator to check your Entra identity and operate a fictional asteroid mine using your assigned role."
   },
   "icons": {
     "color": "color.png",
     "outline": "outline.png"
   },
-  "accentColor": "#2DD4BF",
+  "accentColor": "#C98B31",
   "agentSkills": [
-    { "folder": "./skills/entra-auth-mcp-lab" }
+    { "folder": "./skills/forge-world-mcp" }
   ],
   "agentConnectors": [
     {
-      "id": "entra-auth-mcp-lab",
-      "displayName": "Entra Auth MCP Lab - Server",
-      "description": "The demo's Entra-protected whoami and echo tools.",
+      "id": "forge-world-mcp",
+      "displayName": "Forge World Sacred Cogitator",
+      "description": "Consult the Sacred Cogitator for Entra diagnostics and role-gated mining tools.",
       "toolSource": {
         "remoteMcpServer": {
           "mcpServerUrl": "https://mcp.example.com/mcp",

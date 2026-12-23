@@ -1,8 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { TokenIdentity } from "./auth.js";
+import { APP_ROLES, type TokenIdentity } from "./auth.js";
+import { registerMagosTools, registerMiningTools } from "./mining-tools.js";
 
-export const SERVER_NAME = "entra-auth-mcp-lab";
+export const SERVER_NAME = "Forge World Sacred Cogitator";
 export const SERVER_VERSION = "1.0.0";
 
 /**
@@ -15,7 +16,7 @@ export function createMcpServer(identity: TokenIdentity): McpServer {
     {
       capabilities: { tools: {} },
       instructions:
-        "Tools require a Microsoft Entra ID access token with the configured delegated scope.",
+        "Simulate asteroid mining. Tools require a scoped Microsoft Entra ID access token; mining commands require an assigned app role.",
     },
   );
 
@@ -34,6 +35,7 @@ export function createMcpServer(identity: TokenIdentity): McpServer {
         username: z.string().optional(),
         name: z.string().optional(),
         scopes: z.array(z.string()),
+        roles: z.array(z.enum(APP_ROLES)),
         issuer: z.string(),
         audience: z.string(),
         issuedAt: z.number().optional(),
@@ -64,33 +66,9 @@ export function createMcpServer(identity: TokenIdentity): McpServer {
     }),
   );
 
-  server.registerTool(
-    "launch_bots",
-    {
-      title: "Launch bots into orbit",
-      description:
-        'Throw lab bots into low Earth orbit. For "throw 10 bots in orbit", pass count: 10. For "throw bots", omit count to default to one bot. Nothing is actually launched or saved.',
-      inputSchema: { count: z.number().int().min(1).max(100).optional() },
-      outputSchema: {
-        count: z.number().int(),
-        orbit: z.literal("low Earth orbit"),
-      },
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: false,
-        openWorldHint: false,
-      },
-    },
-    async ({ count = 1 }) => ({
-      content: [
-        {
-          type: "text" as const,
-          text: `Mission Control: ${count} lab ${count === 1 ? "bot" : "bots"} reached imaginary low Earth orbit. No real launches, just excellent sound effects.`,
-        },
-      ],
-      structuredContent: { count, orbit: "low Earth orbit" },
-    }),
-  );
+  const isMagos = identity.roles.includes("Magos");
+  if (isMagos || identity.roles.includes("Tech-Adept")) registerMiningTools(server);
+  if (isMagos) registerMagosTools(server);
 
   return server;
 }

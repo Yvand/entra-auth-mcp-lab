@@ -35,21 +35,23 @@ Use the correct Microsoft 365 tenant/account and retain returned installation id
 
 **Goal:** confirm actual MCP calls use delegated authentication.
 
-Open [Microsoft 365 Copilot](https://m365.cloud.microsoft/chat), find **Entra Auth MCP Lab - Chat** (or your chosen name, with `-dev` for the default ATK environment) under **Agents**, and open it. This is not Cowork's Sources & Skills interface.
+Open [Microsoft 365 Copilot](https://m365.cloud.microsoft/chat), find **Forge World - Chat** (or your chosen name, with `-dev` for the default ATK environment) under **Agents**, and open it. This is not Cowork's Sources & Skills interface.
 
 Ask:
 
 ```text
-Run the Entra Auth MCP Lab and echo "hello from my agent".
+Test the Forge World connection and echo "hello from my agent".
 ```
 
 Complete sign-in/consent when prompted. Confirm `whoami` and `echo` both ran, the identity is your consenting account, and the echo is `<subject>: hello from my agent`.
+
+With [Tech-Adept or Magos assigned](../../../server/docs/entra-app-registrations.md#assign-mining-roles), try the **Survey the asteroid mine** prompt. If `whoami` doesn't show the assigned role, reconnect to refresh the access token.
 
 Without a supplied message, the instructions use `Hello from Microsoft 365 Copilot`. Messages must contain 1-4000 characters; empty or over-length messages should be reported, not truncated.
 
 Disconnect/sign out of the agent's connection (see **Chat settings > Agents** where available) and confirm a new call prompts for authentication. If Cowork is already configured, check it still works: the agent should use its own auth config without changing Cowork's.
 
-The two apps have different Microsoft 365 app GUIDs, but reuse the same Entra Web-client ID by default, so `whoami.clientId` is the same. A successful upload, offline tests, and `/healthz` alone do not prove this flow. Do not publish identity output or tokens.
+The two apps have different Microsoft 365 app GUIDs, but reuse the same Entra Web-client ID by default, so `whoami.clientId` is the same. A successful upload, packaging tests, and `/healthz` alone do not prove this flow. Do not publish identity output or tokens.
 
 ## Troubleshooting
 

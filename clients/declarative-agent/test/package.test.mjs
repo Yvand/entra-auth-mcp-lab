@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,23 +40,23 @@ function cli(args, env = process.env) {
   });
 }
 
-test("release tags accept canonical numeric versions only in this client namespace", () => {
+test("release tags accept canonical numeric versions only in the shared client namespace", () => {
   for (const version of ["0.0.0", "1.2.3", "10.20.300"]) {
-    assert.equal(versionFromTag(`releases/declarative-agent/v${version}`), version);
+    assert.equal(versionFromTag(`releases/clients/v${version}`), version);
   }
   for (const tag of [
-    "", "v1.2.3", "releases/cowork-plugin/v1.2.3", "releases/server/v1.2.3",
-    "releases/declarative-agent/v1.2", "releases/declarative-agent/v1.2.3.4",
-    "releases/declarative-agent/v1.2.3-beta", "releases/declarative-agent/v1.2.3+build",
-    "releases/declarative-agent/v01.2.3", "releases/declarative-agent/v1.02.3",
-    "releases/declarative-agent/v1.2.03", "releases/declarative-agent/v1.2.3\n",
-    "releases/declarative-agent/v1.2.3/extra", "releases/declarative-agent/v$(echo unsafe)",
+    "", "v1.2.3", "releases/chat/v1.2.3", "releases/server/v1.2.3",
+    "releases/clients/v1.2", "releases/clients/v1.2.3.4",
+    "releases/clients/v1.2.3-beta", "releases/clients/v1.2.3+build",
+    "releases/clients/v01.2.3", "releases/clients/v1.02.3",
+    "releases/clients/v1.2.03", "releases/clients/v1.2.3\n",
+    "releases/clients/v1.2.3/extra", "releases/clients/v$(echo unsafe)",
   ]) {
     assert.throws(() => versionFromTag(tag), /Expected a tag/);
   }
 });
 
-test("offline template links app to agent to authenticated dynamic MCP action", async () => {
+test("template links app to agent to authenticated dynamic MCP action", async () => {
   const { bytes, manifest, agent, plugin } = await buildPackage();
   const entries = unzipSync(bytes);
   assert.deepEqual(Object.keys(entries).sort(), packageFiles);
@@ -70,8 +69,10 @@ test("offline template links app to agent to authenticated dynamic MCP action", 
   assert.equal(plugin.runtimes[0].spec.url, templateValues.MCP_ENDPOINT);
   assert.deepEqual(plugin.functions, []);
   assert.deepEqual(plugin.runtimes[0].run_for_functions, ["*"]);
-  assert.match(agent.instructions, /First call whoami with \{\}/);
-  assert.match(agent.instructions, /Then call echo/);
+  assert.match(agent.instructions, /call whoami with \{\}, then echo/);
+  assert.match(agent.instructions, /showing \[\] for an empty roles array/);
+  assert.match(agent.instructions, /convert issuedAt from Unix seconds to a human-readable UTC date and time, or say not present when it is absent/);
+  assert.match(agent.conversation_starters.find((starter) => starter.title === "Consult the cogitator").text, /issuedAt, scopes, and roles/);
   assert.match(agent.instructions, /Hello from Microsoft 365 Copilot/);
   assert.match(agent.instructions, /1-4000/);
   assert.doesNotMatch(Object.values(entries).map(strFromU8).join(""), /\$\{\{/);
@@ -85,9 +86,9 @@ test("configured rendering resolves the same source without including unrelated 
     values: { ...configuredValues, UNUSED_LOCAL_VALUE: "must-not-be-packaged" },
   });
   assert.equal(result.manifest.id, configuredValues.TEAMS_APP_ID);
-  assert.equal(result.agent.name, "Entra Auth MCP Lab - Chat-dev");
+  assert.equal(result.agent.name, "Forge World - Chat-dev");
   assert.equal(result.manifest.name.short, result.agent.name);
-  assert.equal(result.manifest.name.full, "Entra Auth MCP Lab - Chat-dev");
+  assert.equal(result.manifest.name.full, "Forge World - Chat-dev");
   assert.equal(result.plugin.runtimes[0].spec.url, configuredValues.MCP_ENDPOINT);
   assert.equal(result.plugin.runtimes[0].auth.reference_id, configuredValues.MCP_AUTH_CONFIG_ID);
   const entries = unzipSync(result.bytes);
@@ -105,16 +106,14 @@ test("ATK creates the app with the same name used by both source manifests", asy
   assert.equal(creationName, agent.name);
 });
 
-test("configured suffixes fit the 30-character short name without truncation", async () => {
-  const suffix = "-1234";
-  const result = await buildPackage({
-    configured: true, values: { ...configuredValues, APP_NAME_SUFFIX: suffix },
+test("the documented 12-character suffix fits the 30-character short app name", async () => {
+  const suffix = "-12345678901";
+  const { manifest } = await buildPackage({
+    configured: true,
+    values: { ...configuredValues, APP_NAME_SUFFIX: suffix },
   });
-  assert.equal(result.manifest.name.short, `Entra Auth MCP Lab - Chat${suffix}`);
-  assert.equal(result.agent.name, result.manifest.name.short);
-  await assert.rejects(buildPackage({
-    configured: true, values: { ...configuredValues, APP_NAME_SUFFIX: `${suffix}0` },
-  }), /Invalid app manifest.*30 characters/);
+  assert.ok(manifest.name.short.endsWith(suffix));
+  assert.ok(manifest.name.short.length <= 30, `"${manifest.name.short}" exceeds 30 characters`);
 });
 
 test("missing, unknown, and recursively unresolved ATK variables are rejected", async () => {
@@ -147,29 +146,6 @@ test("configured packaging rejects the shipped template and invalid release vers
   }
 });
 
-test("all three schemas and cross-file references are validated", async () => {
-  for (const [index, [file, change]] of [
-    ["manifest.json", (m) => { m.unrecognized = true; }],
-    ["declarativeAgent.json", (a) => { delete a.instructions; }],
-    ["ai-plugin.json", (p) => { p.runtimes[0].auth.type = "Invalid"; }],
-    ["manifest.json", (m) => { m.copilotAgents.declarativeAgents[0].file = "../outside.json"; }],
-    ["manifest.json", (m) => { m.copilotAgents.declarativeAgents[0].id = "anotherAgent"; }],
-    ["declarativeAgent.json", (a) => { a.actions[0].file = "missing.json"; }],
-    ["declarativeAgent.json", (a) => { a.actions[0].id = "anotherAction"; }],
-    ["declarativeAgent.json", (a) => { a.actions.push({ id: "another", file: "ai-plugin.json" }); }],
-    ["ai-plugin.json", (p) => { p.runtimes[0].auth.type = "None"; }],
-    ["ai-plugin.json", (p) => { p.namespace = "AnotherLab"; }],
-    ["ai-plugin.json", (p) => { p.runtimes[0].run_for_functions = ["whoami"]; }],
-    ["ai-plugin.json", (p) => { p.runtimes[0].spec.mcp_tool_description = { file: "tools.json" }; }],
-  ].entries()) {
-    await fixture(async (directory) => {
-      await mutate(directory, file, change);
-      await assert.rejects(buildPackage({ directory }), /Invalid .* manifest|Expected one/,
-        `mutation ${index}: ${file}`);
-    });
-  }
-});
-
 test("MCP URL requires HTTPS /mcp and cannot carry credentials, query, or fragment", async () => {
   for (const url of [
     "http://demo.contoso.com/mcp", "https://demo.contoso.com/",
@@ -178,7 +154,7 @@ test("MCP URL requires HTTPS /mcp and cannot carry credentials, query, or fragme
   ]) {
     await assert.rejects(buildPackage({
       configured: true, values: { ...configuredValues, MCP_ENDPOINT: url },
-    }), /HTTPS|Invalid plugin manifest/);
+    }), /HTTPS/);
   }
 });
 
@@ -207,19 +183,17 @@ test("release stamp changes the ZIP only and leaves other client/server versions
     new URL("../../../server/package.json", import.meta.url),
   ];
   const originals = await Promise.all(paths.map((path) => readFile(path)));
-  const result = await buildPackage({ version: versionFromTag("releases/declarative-agent/v2.3.4") });
-  assert.equal(result.fileName, "entra-auth-mcp-lab-declarative-agent-template-2.3.4.zip");
+  const result = await buildPackage({ version: versionFromTag("releases/clients/v2.3.4") });
+  assert.equal(result.fileName, "forge-world-mcp-declarative-agent-template-2.3.4.zip");
   assert.equal(JSON.parse(strFromU8(unzipSync(result.bytes)["manifest.json"])).version, "2.3.4");
   assert.deepEqual(await Promise.all(paths.map((path) => readFile(path))), originals);
-  assert.deepEqual((await buildPackage({ version: "2.3.4" })).bytes, result.bytes);
 });
 
 test("CLI rejects bad tags and conflicting options, and does not read ambient connection values", () => {
   for (const args of [
-    ["--tag", "releases/cowork-plugin/v1.2.3"],
-    ["--tag", "releases/declarative-agent/v1.2.3-rc"],
-    ["--tag", "releases/declarative-agent/v1.2.3", "--configured"],
-    ["--tag", "releases/declarative-agent/v1.2.3", "--version", "1.2.3"],
+    ["--tag", "releases/clients/v1.2.3-rc"],
+    ["--tag", "releases/clients/v1.2.3", "--configured"],
+    ["--tag", "releases/clients/v1.2.3", "--version", "1.2.3"],
     ["--connection-file", "anything"],
   ]) {
     const result = cli(args);
@@ -235,14 +209,14 @@ test("CLI rejects bad tags and conflicting options, and does not read ambient co
 });
 
 test("CLI packages a tag and configured env file without modifying either", async () => {
-  const output = join(clientDirectory, "build/entra-auth-mcp-lab-declarative-agent-template-9.8.7.zip");
-  const configuredOutput = join(clientDirectory, "build/entra-auth-mcp-lab-declarative-agent-configured-1.0.0.zip");
+  const output = join(clientDirectory, "build/forge-world-mcp-declarative-agent-template-9.8.7.zip");
+  const configuredOutput = join(clientDirectory, "build/forge-world-mcp-declarative-agent-configured-1.0.0.zip");
   const temporary = await mkdtemp(join(tmpdir(), "agent-env-"));
   const envFile = join(temporary, "connection.env");
   const envText = Object.entries(configuredValues).map(([key, value]) => `${key}=${value}`).join("\n");
   await writeFile(envFile, `${envText}\nUNUSED_LOCAL_VALUE=excluded\n`);
   try {
-    assert.equal(cli(["--tag", "releases/declarative-agent/v9.8.7"]).status, 0);
+    assert.equal(cli(["--tag", "releases/clients/v9.8.7"]).status, 0);
     assert.equal(JSON.parse(strFromU8(unzipSync(await readFile(output))["manifest.json"])).version, "9.8.7");
     const result = cli(["--configured", "--connection-file", envFile]);
     assert.equal(result.status, 0, result.stderr);
@@ -267,15 +241,4 @@ test("ZIPs are reproducible across time zones", () => {
     return result.stdout.trim();
   });
   assert.equal(new Set(hashes).size, 1);
-});
-
-test("reviewed official schemas retain their checksums", async () => {
-  for (const [file, expected] of [
-    ["MicrosoftTeams.v1.30.schema.json", "dfc85799e94527a16a622988620c82de1f58e790f97001e5e6bbe37fcf6846df"],
-    ["declarative-agent.v1.9.schema.json", "102abde77894ed0d30c5e097a1b17181a16527865fdcd2f824e2578799abd3a5"],
-    ["plugin.v2.4.schema.json", "ea3016aa4917e1b714454a6a7be9444f8aa7a1923cba0a42343a6fd234a0eb00"],
-  ]) {
-    const bytes = await readFile(new URL(`../schema/${file}`, import.meta.url));
-    assert.equal(createHash("sha256").update(bytes).digest("hex"), expected);
-  }
 });

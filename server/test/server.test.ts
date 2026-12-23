@@ -79,12 +79,12 @@ const initializeRequest = {
   },
 };
 
-function launchRequest(count?: number) {
+function toolCall(name: string, args: Record<string, unknown> = {}) {
   return {
     jsonrpc: "2.0",
     id: 4,
     method: "tools/call",
-    params: { name: "launch_bots", arguments: count === undefined ? {} : { count } },
+    params: { name, arguments: args },
   };
 }
 
@@ -107,18 +107,13 @@ describe("unauthenticated access", () => {
     );
   });
 
-  it("rejects lab launches without a token", async () => {
-    const response = await mcpRequest(launchRequest(10));
-    expect(response.status).toBe(401);
-  });
-
-  it("rejects a valid token missing mcp.invoke with 403", async () => {
-    const token = await sign({ sub: "sub-1", scp: "User.Read" });
-    const response = await mcpRequest(initializeRequest, token);
+  it("rejects a role-bearing token missing mcp.invoke with 403", async () => {
+    const token = await sign({ sub: "sub-1", roles: ["Magos"] });
+    const response = await mcpRequest(toolCall("activate_waaagh_defense_protocol"), token);
     expect(response.status).toBe(403);
-    expect(response.headers.get("www-authenticate")).toContain(
-      'error="insufficient_scope"',
-    );
+    const challenge = response.headers.get("www-authenticate");
+    expect(challenge).toContain('error="insufficient_scope"');
+    expect(challenge).toContain('scope="mcp.invoke"');
   });
 });
 
@@ -128,7 +123,7 @@ describe("public endpoints", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       status: "ok",
-      server: "entra-auth-mcp-lab",
+      server: "Forge World Sacred Cogitator",
     });
   });
 
@@ -166,8 +161,8 @@ describe("public endpoints", () => {
   });
 });
 
-describe("authenticated MCP session", () => {
-  it("initializes, lists tools and returns identity claims from whoami", async () => {
+describe("authenticated stateless MCP", () => {
+  it("initializes and returns safe identity claims from whoami", async () => {
     const token = await sign({
       sub: "sub-1",
       oid: "oid-1",
@@ -176,47 +171,16 @@ describe("authenticated MCP session", () => {
       preferred_username: "user@contoso.com",
       name: "Test User",
       scp: "mcp.invoke",
+      roles: ["Tech-Adept", "unknown"],
     });
 
     const initResponse = await mcpRequest(initializeRequest, token);
     expect(initResponse.status).toBe(200);
     await expect(initResponse.json()).resolves.toMatchObject({
-      result: { serverInfo: { name: "entra-auth-mcp-lab" } },
+      result: { serverInfo: { name: "Forge World Sacred Cogitator" } },
     });
 
-    const listResponse = await mcpRequest(
-      { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
-      token,
-    );
-    const listed = (await listResponse.json()) as {
-      result: { tools: { name: string }[] };
-    };
-    expect(listed.result.tools.map((t) => t.name).sort()).toEqual([
-      "echo",
-      "launch_bots",
-      "whoami",
-    ]);
-    expect(listed.result.tools).toContainEqual(expect.objectContaining({
-      name: "launch_bots",
-      description: expect.stringMatching(
-        /"throw 10 bots in orbit", pass count: 10.*"throw bots", omit count to default to one bot/,
-      ),
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: false,
-        openWorldHint: false,
-      },
-    }));
-
-    const callResponse = await mcpRequest(
-      {
-        jsonrpc: "2.0",
-        id: 3,
-        method: "tools/call",
-        params: { name: "whoami", arguments: {} },
-      },
-      token,
-    );
+    const callResponse = await mcpRequest(toolCall("whoami"), token);
     const called = (await callResponse.json()) as {
       result: { structuredContent: Record<string, unknown> };
     };
@@ -227,32 +191,51 @@ describe("authenticated MCP session", () => {
       clientId: "client-id",
       username: "user@contoso.com",
       scopes: ["mcp.invoke"],
+      roles: ["Tech-Adept"],
     });
   });
+
+  const diagnostics = ["echo", "whoami"];
+  const mining = [
+    "inspect_mining_operation", "list_servitors", "inspect_servitor",
+    "scan_asteroid_field", "assign_servitor", "calculate_production_forecast",
+  ];
+  const magos = ["execute_heretek_servitor", "activate_waaagh_defense_protocol"];
 
   it.each([
-    { requested: 10, count: 10, text: "10 lab bots reached" },
-    { requested: undefined, count: 1, text: "1 lab bot reached" },
-  ])("returns a lab launch receipt for $count bot(s)", async ({ requested, count, text }) => {
-    const token = await sign({ sub: "sub-1", scp: "mcp.invoke" });
-    const response = await mcpRequest(launchRequest(requested), token);
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
-      result: {
-        content: [{ type: "text", text: expect.stringContaining(`${text} imaginary low Earth orbit`) }],
-        structuredContent: {
-          count,
-          orbit: "low Earth orbit",
-        },
-      },
+    { roles: undefined, allowed: [], denied: [...mining, ...magos] },
+    { roles: "Magos", allowed: [], denied: [...mining, ...magos] },
+    { roles: ["Magos", 1], allowed: [], denied: [...mining, ...magos] },
+    { roles: ["magos"], allowed: [], denied: [...mining, ...magos] },
+    { roles: ["Tech-Adept"], allowed: mining, denied: magos },
+    { roles: ["Magos"], allowed: [...mining, ...magos], denied: [] },
+  ])("filters discovery and direct calls for roles $roles", async ({ roles, allowed, denied }) => {
+    const token = await sign({ sub: "sub-1", scp: "mcp.invoke", roles });
+    const listed = await mcpRequest({ jsonrpc: "2.0", id: 2, method: "tools/list" }, token);
+    const { result } = await listed.json() as { result: { tools: { name: string }[] } };
+    expect(result.tools.map(({ name }) => name).sort()).toEqual([...diagnostics, ...allowed].sort());
+    const call = (name: string, args?: Record<string, unknown>) =>
+      mcpRequest(toolCall(name, args), token).then((response) => response.json());
+    await expect(call("echo", { message: "hello" })).resolves.toMatchObject({
+      result: { content: [{ text: "sub-1: hello" }] },
     });
-  });
-
-  it.each([0, 101, 1.5])("rejects invalid bot count %j", async (count) => {
-    const token = await sign({ sub: "sub-1", scp: "mcp.invoke" });
-    const response = await mcpRequest(launchRequest(count), token);
-    await expect(response.json()).resolves.toMatchObject({
-      result: { isError: true },
-    });
+    for (const name of denied) {
+      await expect(call(name)).resolves.toMatchObject({
+        result: { isError: true, content: [{ text: expect.stringContaining(`Tool ${name} not found`) }] },
+      });
+    }
+    if (allowed.some((name) => name === "assign_servitor")) {
+      await expect(call("assign_servitor", { servitorId: "S-01", fieldId: "A-01" }))
+        .resolves.toMatchObject({ result: { content: [{ text: expect.stringContaining("assigned to Rust Halo") }] } });
+      await expect(call("inspect_servitor", { servitorId: "S-01" }))
+        .resolves.toMatchObject({ result: { content: [{ text: expect.stringContaining("Clank is ready") }] } });
+      await expect(call("calculate_production_forecast", { fieldId: "A-01", shifts: 3 }))
+        .resolves.toMatchObject({ result: { content: [{ text: expect.stringContaining("36 tonnes") }] } });
+    }
+    if (allowed.some((name) => name === "activate_waaagh_defense_protocol")) {
+      await expect(call("activate_waaagh_defense_protocol")).resolves.toMatchObject({
+        result: { content: [{ text: expect.stringContaining("Simulation receipt") }] },
+      });
+    }
   });
 });

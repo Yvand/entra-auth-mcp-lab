@@ -24,6 +24,19 @@ For the default v2 setup, a valid token has `aud=<api-app-id>`, `iss=https://log
 
 The server accepts comma-separated exact audiences when deliberately configured. Do not add unrelated audiences to work around a bad token; Graph tokens target another API.
 
+## Assign mining roles
+
+The [recommended Azure deployment](azure-deployment.md) defines both roles on the API. For a manually managed API, create them first in **App registrations > your API > App roles**.
+
+| Display name and value | Allowed member types | Access |
+| --- | --- | --- |
+| `Tech-Adept` | Users/Groups | Standard mining operations |
+| `Magos` | Users/Groups | Standard mining operations and Magos commands |
+
+1. In the [Entra admin center](https://entra.microsoft.com), go to **Enterprise applications** and open the **API** enterprise application (`Forge World MCP - API - dev` by default), not the Copilot Web client. Match its application ID to your API.
+2. Choose **Users and groups > Add user/group**, select the user and the desired role, then choose **Assign**. Assign only Magos if the user needs both levels. Leave **Assignment required?** set to **No** so unassigned, scoped users can still run the diagnostics.
+3. Obtain a fresh delegated access token for the API after assignment (reconnect if your client is reusing a token). Run `whoami` to check the returned `roles`, then try a tool from the [access table](../README.md#tools-and-access). The delegated scope is required even for Magos.
+
 ## Permissions and client choices
 
 An Entra tenant and permission to register/configure applications are required. Creating service principals and granting tenant-wide consent require suitable directory privileges, such as Application Administrator or Cloud Application Administrator where allowed. Some consent operations require a higher role or another administrator. Azure subscription Owner does not itself grant directory privileges.
@@ -44,11 +57,11 @@ Local and Azure smoke tests use Azure CLI's own registration, not the shared Cop
 
 **Goal:** identify the protected server and expose the delegated permission clients request.
 
-1. In the [Entra admin center](https://entra.microsoft.com), open **App registrations > New registration**. Name it, for example, `Entra Auth MCP Lab - API - dev` and select **Accounts in this organizational directory only**. Use your deployment label instead of `dev`, following the [naming conventions](operations.md#project-and-deployment-names).
+1. In the [Entra admin center](https://entra.microsoft.com), open **App registrations > New registration**. Name it, for example, `Forge World MCP - API - dev` and select **Accounts in this organizational directory only**. Use your deployment label instead of `dev`, following the [naming conventions](operations.md#project-and-deployment-names).
 2. Record its **Application (client) ID** and **Directory (tenant) ID**.
 3. In **Manifest**, set `api.requestedAccessTokenVersion` to `2` and save. The API controls token version; a v2 authorization URL alone is insufficient.
 4. In **Expose an API**, set the **Application ID URI** to `api://<api-app-id>` or your supported custom URI.
-5. Add an enabled scope named `mcp.invoke`, with the consent label "Invoke Entra Auth MCP Lab tools". Use descriptions such as "Allows the app to invoke Entra Auth MCP Lab tools on behalf of the signed-in user" (admin) and "Allows the app to invoke Entra Auth MCP Lab tools on your behalf" (user). Choose **Admins and users**, or admins only according to policy. Record the **full scope**.
+5. Add an enabled scope named `mcp.invoke`, with the consent label "Invoke Forge World MCP tools". Use descriptions such as "Allows the app to invoke Forge World MCP tools on behalf of the signed-in user" (admin) and "Allows the app to invoke Forge World MCP tools on your behalf" (user). Choose **Admins and users**, or admins only according to policy. Record the **full scope**.
 
 ### 2. Configure your chosen approach
 

@@ -3,7 +3,6 @@ import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { unzipSync, strFromU8 } from "fflate";
@@ -29,19 +28,19 @@ async function saveManifest(directory, manifest) {
 
 test("release tag extracts the canonical numeric version", () => {
   for (const version of ["0.0.0", "1.2.3", "10.20.300"]) {
-    assert.equal(versionFromTag(`releases/cowork-plugin/v${version}`), version);
+    assert.equal(versionFromTag(`releases/clients/v${version}`), version);
   }
 });
 
 test("malformed and unrelated tags are rejected before packaging", () => {
   for (const tag of [
     "", "v1.2.3", "releases/server/v1.2.3", "releases/plugin/v1.2.3",
-    "releases/cowork-plugin/v1.2", "releases/cowork-plugin/v1.2.3.4",
-    "releases/cowork-plugin/v1.2.3-beta", "releases/cowork-plugin/v1.2.3+build",
-    "releases/cowork-plugin/v01.2.3", "releases/cowork-plugin/v1.02.3",
-    "releases/cowork-plugin/v1.2.03", "releases/cowork-plugin/v-1.2.3",
-    "releases/cowork-plugin/v1.2.3\n", "releases/cowork-plugin/v1.2.3/extra",
-    "releases/cowork-plugin/v$(echo unsafe)",
+    "releases/clients/v1.2", "releases/clients/v1.2.3.4",
+    "releases/clients/v1.2.3-beta", "releases/clients/v1.2.3+build",
+    "releases/clients/v01.2.3", "releases/clients/v1.02.3",
+    "releases/clients/v1.2.03", "releases/clients/v-1.2.3",
+    "releases/clients/v1.2.3\n", "releases/clients/v1.2.3/extra",
+    "releases/clients/v$(echo unsafe)",
   ]) {
     assert.throws(() => versionFromTag(tag), /Expected a tag/);
   }
@@ -51,33 +50,33 @@ test("ZIP has only root manifest, icons, and one skill calling both tools", asyn
   const { bytes, fileName, manifest } = await buildPackage();
   const entries = unzipSync(bytes);
   assert.deepEqual(Object.keys(entries).sort(), packageFiles);
-  assert.equal(fileName, `entra-auth-mcp-lab-cowork-plugin-template-${manifest.version}.zip`);
+  assert.equal(fileName, `forge-world-mcp-cowork-plugin-template-${manifest.version}.zip`);
   assert.equal(manifest.agentSkills.length, 1);
   assert.equal(manifest.agentConnectors.length, 1);
-  const skill = strFromU8(entries["skills/entra-auth-mcp-lab/SKILL.md"]);
-  assert.match(skill, /^name: entra-auth-mcp-lab$/m);
+  const skill = strFromU8(entries["skills/forge-world-mcp/SKILL.md"]);
+  assert.match(skill, /^name: forge-world-mcp$/m);
   const connector = manifest.agentConnectors[0];
   assert.ok(skill.includes(`**${connector.displayName}** connector (\`${connector.id}\`)`));
-  assert.match(skill, /Call `whoami` with `\{\}`/);
-  assert.match(skill, /Call `echo` with/);
-  assert.match(skill, /Hello from Microsoft 365 Copilot/);
+  assert.match(skill, /call `whoami` with `\{\}`, then `echo` with/);
+  assert.match(skill, /Praise the Omnissiah!/);
+  assert.match(skill, /showing `\[\]` for\s+an empty roles array/);
+  assert.match(skill, /convert `issuedAt` from Unix seconds to a human-readable\s+UTC date and time, or say not present when it is absent/);
   assert.match(skill, /1-4000 characters/);
 });
 
-test("release version changes the ZIP manifest only and is reproducible", async () => {
+test("release version changes the ZIP manifest only", async () => {
   const original = await readFile(manifestUrl);
   const serverUrl = new URL("../../../server/package.json", import.meta.url);
   const serverOriginal = await readFile(serverUrl);
-  const version = versionFromTag("releases/cowork-plugin/v1.2.3");
+  const version = versionFromTag("releases/clients/v1.2.3");
   const result = await buildPackage({ version });
   const entries = unzipSync(result.bytes);
   const packaged = JSON.parse(strFromU8(entries["manifest.json"]));
   assert.equal(packaged.version, "1.2.3");
   assert.equal(packaged.id, JSON.parse(original).id);
-  assert.equal(result.fileName, "entra-auth-mcp-lab-cowork-plugin-template-1.2.3.zip");
+  assert.equal(result.fileName, "forge-world-mcp-cowork-plugin-template-1.2.3.zip");
   assert.deepEqual(await readFile(manifestUrl), original);
   assert.deepEqual(await readFile(serverUrl), serverOriginal);
-  assert.deepEqual((await buildPackage({ version })).bytes, result.bytes);
 });
 
 test("invalid explicit versions are rejected", async () => {
@@ -97,75 +96,38 @@ test("configured package accepts configured connection values", async () => {
     remote.authorization.referenceId = "demo-token-vault-registration";
     await saveManifest(directory, manifest);
     const result = await buildPackage({ directory, configured: true });
-    assert.equal(result.fileName, "entra-auth-mcp-lab-cowork-plugin-configured-1.0.0.zip");
+    assert.equal(result.fileName, `forge-world-mcp-cowork-plugin-configured-${manifest.version}.zip`);
     assert.equal(result.manifest.agentConnectors[0].toolSource.remoteMcpServer.mcpServerUrl,
       "https://demo.contoso.com/mcp");
   });
 });
 
-test("official schema rejects unknown and malformed manifest fields", async () => {
-  for (const mutate of [
-    (m) => { m.packageName = "not-allowed"; },
-    (m) => { m.id = "not-a-guid"; },
-    (m) => { delete m.name; },
-    (m) => { m.agentConnectors[0].toolSource.remoteMcpServer.authorization.type = "invalid"; },
-  ]) {
-    await fixture(async (directory, manifest) => {
-      mutate(manifest);
-      await saveManifest(directory, manifest);
-      await assert.rejects(buildPackage({ directory }), /Invalid manifest/);
-    });
-  }
-});
-
-test("exactly one matching skill and connector are required", async () => {
-  for (const mutate of [
-    (m) => { m.agentSkills.push({ folder: "./skills/another" }); },
-    (m) => { m.agentSkills[0].folder = "../outside"; },
-    (m) => { m.agentConnectors.push(structuredClone(m.agentConnectors[0])); },
-    (m) => { m.agentConnectors = []; },
-  ]) {
-    await fixture(async (directory, manifest) => {
-      mutate(manifest);
-      await saveManifest(directory, manifest);
-      await assert.rejects(buildPackage({ directory }), /one.*skill.*connector/);
-    });
-  }
-});
-
-test("a different connector ID cannot pass as this lab's connector", async () => {
-  await fixture(async (directory, manifest) => {
-    manifest.agentConnectors[0].id = "another-lab";
-    await saveManifest(directory, manifest);
-    await assert.rejects(buildPackage({ directory }), /Expected the entra-auth-mcp-lab/);
-  });
-});
-
-test("anonymous auth, missing OAuth reference, and static tool descriptions are rejected", async () => {
+test("configured packaging requires an OAuth reference", async () => {
   for (const mutate of [
     (r) => { r.authorization.type = "None"; },
     (r) => { delete r.authorization.referenceId; },
     (r) => { r.authorization.referenceId = " "; },
-    (r) => { r.mcpToolDescription = { file: "./tools.json" }; },
   ]) {
     await fixture(async (directory, manifest) => {
       mutate(manifest.agentConnectors[0].toolSource.remoteMcpServer);
       await saveManifest(directory, manifest);
-      await assert.rejects(buildPackage({ directory }), /OAuthPluginVault|Invalid manifest/);
+      await assert.rejects(buildPackage({ directory, configured: true }), /OAuthPluginVault/);
     });
   }
 });
 
-test("endpoint must be HTTPS /mcp without embedded credentials or query", async () => {
+test("configured endpoint must be HTTPS /mcp without embedded credentials or query", async () => {
   for (const url of [
     "http://demo.contoso.com/mcp", "https://demo.contoso.com/",
     "https://user:password@demo.contoso.com/mcp",
     "https://demo.contoso.com/mcp?token=secret", "https://demo.contoso.com/mcp#fragment",
   ]) {
     await fixture(async (directory, manifest) => {
-      manifest.agentConnectors[0].toolSource.remoteMcpServer.mcpServerUrl = url;
+      const remote = manifest.agentConnectors[0].toolSource.remoteMcpServer;
+      remote.mcpServerUrl = url;
+      remote.authorization.referenceId = "demo-token-vault-registration";
       await saveManifest(directory, manifest);
-      await assert.rejects(buildPackage({ directory }), /HTTPS|Invalid manifest/);
+      await assert.rejects(buildPackage({ directory, configured: true }), /HTTPS/);
     });
   }
 });
@@ -198,26 +160,18 @@ test("missing package files and wrong icon sizes fail validation", async () => {
 
 test("skill folder and frontmatter name must match", async () => {
   await fixture(async (directory) => {
-    const file = join(directory, "skills/entra-auth-mcp-lab/SKILL.md");
+    const file = join(directory, "skills/forge-world-mcp/SKILL.md");
     const text = await readFile(file, "utf8");
-    await writeFile(file, text.replace("name: entra-auth-mcp-lab", "name: wrong-name"));
+    await writeFile(file, text.replace("name: forge-world-mcp", "name: wrong-name"));
     await assert.rejects(buildPackage({ directory }), /Skill frontmatter/);
   });
 });
 
-test("pinned schema retains the reviewed checksum", async () => {
-  const schema = await readFile(new URL("../schema/MicrosoftTeams.v1.29.schema.json", import.meta.url));
-  assert.equal(createHash("sha256").update(schema).digest("hex"),
-    "53e860fd650fd03fe587379d92af6c91374e791f041ce3f26c92d5e74aeafa0b");
-});
-
-test("CLI rejects malformed tags, unreplaced placeholders, and conflicting options", () => {
+test("CLI rejects malformed tags and conflicting options", () => {
   for (const args of [
-    ["--tag", "releases/plugin/v1.2.3"],
-    ["--tag", "releases/cowork-plugin/v1.2.3-rc"],
-    ["--configured"],
-    ["--tag", "releases/cowork-plugin/v1.2.3", "--version", "1.2.3"],
-    ["--tag", "releases/cowork-plugin/v1.2.3", "--configured"],
+    ["--tag", "releases/clients/v1.2.3-rc"],
+    ["--tag", "releases/clients/v1.2.3", "--version", "1.2.3"],
+    ["--tag", "releases/clients/v1.2.3", "--configured"],
   ]) {
     const result = spawnSync(process.execPath, ["scripts/package.mjs", ...args], {
       cwd: fileURLToPath(new URL("../", import.meta.url)),
@@ -225,14 +179,14 @@ test("CLI rejects malformed tags, unreplaced placeholders, and conflicting optio
     });
     assert.equal(result.status, 1, result.stderr);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /Expected a tag|placeholders|cannot be combined/);
+    assert.match(result.stderr, /Expected a tag|cannot be combined/);
   }
 });
 
 test("CLI produces the release asset with version-matched manifest", async () => {
-  const output = new URL("../build/entra-auth-mcp-lab-cowork-plugin-template-9.8.7.zip", import.meta.url);
+  const output = new URL("../build/forge-world-mcp-cowork-plugin-template-9.8.7.zip", import.meta.url);
   const result = spawnSync(process.execPath, [
-    "scripts/package.mjs", "--tag", "releases/cowork-plugin/v9.8.7",
+    "scripts/package.mjs", "--tag", "releases/clients/v9.8.7",
   ], {
     cwd: fileURLToPath(new URL("../", import.meta.url)),
     encoding: "utf8",

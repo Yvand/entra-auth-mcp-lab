@@ -20,9 +20,9 @@ Generate a GUID with `uuidgen` in Bash (if available) or `[guid]::NewGuid().ToSt
 
 Keep `copilotAgents.declarativeAgents[0].file` pointing to `declarativeAgent.json`, and that file's action pointing to `ai-plugin.json`. Keep `auth.type` as `OAuthPluginVault`. No client secret, client credential, or token belongs in any of these files.
 
-Keep the agent ID `entraAuthMcpLabAgent`, action ID `entraAuthMcpLab`, and plugin namespace `EntraAuthMcpLab` aligned with the supplied instructions and packaging checks. The short/full app and agent name is `Entra Auth MCP Lab - Chat`, before the environment suffix. The plugin's human-readable name is `Entra Auth MCP Lab`.
+Keep the agent ID `forgeWorldMcpAgent`, action ID `forgeWorldMcp`, and plugin namespace `ForgeWorldMcp` aligned with the supplied instructions and packaging checks. The short/full app and agent name is `Forge World - Chat`, before the environment suffix. The plugin's human-readable name is also `Forge World - Chat`.
 
-The plugin uses dynamic discovery: `functions: []` and `run_for_functions: ["*"]`. The server currently exposes `whoami` and `echo`. This is not an authorization allowlist: future server tools can become discoverable.
+The plugin uses dynamic discovery: `functions: []` and `run_for_functions: ["*"]`. The server lists `whoami` and `echo` for any scoped caller and adds [mining tools](../../../server/README.md#tools-and-access) according to the caller's Entra role. Authorization belongs on the server.
 
 The agent instructions ask for `whoami`, then `echo`, with the same default message and length boundary as Cowork. Instructions and JSON validation cannot guarantee model execution; verify the actual calls.
 
@@ -49,10 +49,10 @@ In the ATK source, four variables are rendered into the same five-file package:
 | ATK variable | Destination |
 | --- | --- |
 | `TEAMS_APP_ID` | App manifest `id`; Toolkit fills it when creating the app |
-| `APP_NAME_SUFFIX` | Short/full app and agent display names, usually `-dev`; at most 5 characters, including punctuation, to fit the 30-character short app name |
+| `APP_NAME_SUFFIX` | Short/full app and agent display names, usually `-dev`; at most 12 characters, including punctuation, to fit the 30-character short app name |
 | `MCP_ENDPOINT` | Plugin runtime URL |
 | `MCP_AUTH_CONFIG_ID` | Plugin runtime OAuth auth-config reference |
 
-`npm run package` renders a reusable release template offline. `npm run package -- --configured` reads `env/.env.dev` (or `--connection-file <path>`) and requires actual configured values. It does not import connection settings from your shell or execute environment-file contents.
+`npm run package` renders a reusable release template without tenant values. `npm run package -- --configured` reads `env/.env.dev` (or `--connection-file <path>`) and requires actual configured values. It does not import connection settings from your shell or execute environment-file contents.
 
-Both builders use the same source manifests. The offline packager validates pinned [official schemas](../schema/README.md), references, auth/discovery configuration, endpoint, icons, placeholders, and allowed files. ATK additionally provides its own package validation. Neither proves live OAuth success.
+Both builders use the same source manifests. The local packager renders the variables, checks the required files and icons, and checks connection values in configured mode. It does not validate Microsoft schema conformance. ATK performs its own package validation; neither proves live OAuth success.

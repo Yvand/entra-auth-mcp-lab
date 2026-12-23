@@ -1,5 +1,5 @@
 {
-  "name": "entra-auth-mcp-lab-cowork-plugin",
+  "name": "forge-world-mcp-cowork-plugin",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -8,16 +8,13 @@
   },
   "author": {
     "name": "Yvand",
-    "url": "https://github.com/Yvand/entra-auth-mcp-lab"
+    "url": "https://github.com/Yvand/forge-world-mcp"
   },
   "scripts": {
     "test": "node --test",
     "package": "node scripts/package.mjs"
   },
   "devDependencies": {
-    "ajv": "8.20.0",
-    "ajv-draft-04": "1.0.0",
-    "ajv-formats": "3.0.1",
-    "fflate": "0.8.3"
+    "fflate": "0.8.4"
   }
 }

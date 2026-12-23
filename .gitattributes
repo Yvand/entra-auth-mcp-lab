@@ -1,3 +1,2 @@
 # Auto detect text files and perform LF normalization
 * text=auto
-clients/cowork-plugin/schema/MicrosoftTeams.v1.29.schema.json -text

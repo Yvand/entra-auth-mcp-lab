@@ -1,9 +1,9 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
   "schema_version": "v2.4",
-  "name_for_human": "Entra Auth MCP Lab",
-  "description_for_human": "Entra Auth MCP Lab: identify the signed-in user and echo a message.",
-  "namespace": "EntraAuthMcpLab",
+  "name_for_human": "Forge World - Chat",
+  "description_for_human": "Run Entra diagnostics and use role-gated tools to simulate asteroid mining.",
+  "namespace": "ForgeWorldMcp",
   "functions": [],
   "runtimes": [
     {

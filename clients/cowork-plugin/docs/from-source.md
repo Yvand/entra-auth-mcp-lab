@@ -1,6 +1,6 @@
 # Build the plugin from source (alternative)
 
-[Recommended release-download setup](../README.md) | [Release maintenance](releases.md)
+[Recommended release-download setup](../README.md) | [Shared release guide](../../docs/releases.md)
 
 **Goal:** validate or customize the repository template using its npm packager. Most visitors should [download the release ZIP](../README.md) instead.
 
@@ -42,15 +42,15 @@ Edit **`appPackage/manifest.json`** using the shared [manifest checklist](manife
 npm run package -- --configured
 ```
 
-This creates `build/entra-auth-mcp-lab-cowork-plugin-configured-<manifest-version>.zip`. To change only the packaged version, without rewriting the source manifest:
+This creates `build/forge-world-mcp-cowork-plugin-configured-<manifest-version>.zip`. To change only the packaged version, without rewriting the source manifest:
 
 ```bash
 npm run package -- --configured --version 1.0.1
 ```
 
-The packager checks the [pinned official schema](../schema/README.md), skill/connector shape, icon dimensions, and [four-file allow-list](manifest-configuration.md#3-check-the-package-layout). Configured mode also rejects `REPLACE_` markers and reserved-domain MCP endpoints (`example.com`, `example.net`, `example.org`, their subdomains, and `.invalid` hosts). It does not contact Microsoft 365, Entra, or the server and does not prove authentication works.
+The packager checks the skill frontmatter, icon dimensions, and [four-file allow-list](manifest-configuration.md#3-check-the-package-layout). Configured mode requires an OAuth registration reference and a non-placeholder HTTPS MCP endpoint. The packager does not validate the manifest against Microsoft's schema or test authentication.
 
-To validate an edited download with this tool, put its four files in a checkout's `appPackage/`, preserving the skill subfolder, then run configured packaging. Use a disposable checkout if you need to preserve the original template.
+To repackage an edited download with this tool, put its four files in a checkout's `appPackage/`, preserving the skill subfolder, then run configured packaging. Use a disposable checkout if you need to preserve the original template.
 
 ## 5. Install and verify
 
@@ -64,7 +64,7 @@ Follow [Install and test](install-and-test.md) with the configured archive's pat
 
 ```bash
 npm run package
-npm run package -- --tag releases/cowork-plugin/v1.2.3
+npm run package -- --tag releases/clients/v1.2.3
 ```
 
-These produce `build/entra-auth-mcp-lab-cowork-plugin-template-<version>.zip`. For GitHub publication, follow the separate [maintainer release guide](releases.md).
+These produce `build/forge-world-mcp-cowork-plugin-template-<version>.zip`. For GitHub publication, follow the [shared release guide](../../docs/releases.md).
